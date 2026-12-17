@@ -1,6 +1,10 @@
 /** The page works on the fictional fixture family: every section, both languages, the main interactions. */
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { expectNoErrors, open, text } from "./helpers.ts";
+
+const fixtureSite = JSON.parse(readFileSync("fixtures/demo-family/site.json", "utf8"));
+const fixtureData = JSON.parse(readFileSync("fixtures/demo-family/data.json", "utf8"));
 
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -98,6 +102,33 @@ test.describe("desktop", () => {
     const errors = await open(page);
     await expect(page.locator("#legend .histkey")).toBeVisible();
     await expect(page.locator("#legend .hl.mun")).toHaveCount(0);
+    await expectNoErrors(errors);
+  });
+
+  test("badges people who held others in bondage, on the tree, in search and in the profile", async ({ page }) => {
+    const errors = await open(page);
+    const ids = Object.keys(fixtureSite.slv);
+    const indexOf = (id: string) => fixtureData.people.findIndex((p: unknown[]) => p[0] === id);
+    const enslaver = ids.find((id) => (fixtureSite.slv[id][3] ?? "enslaved") === "enslaved")!;
+    const indigenous = ids.find((id) => fixtureSite.slv[id][3] === "indigenous")!;
+
+    await expect(page.locator("#explorer .xc-slv")).toHaveCount(ids.length);
+    await expect(page.locator(`#explorer .xn[data-i="${indexOf(indigenous)}"] .xc-slv`)).toHaveAttribute("data-kind", "indigenous");
+
+    await page.locator(`#explorer .xn[data-i="${indexOf(enslaver)}"]`).click();
+    await expect(page.locator("#xpPanel .xp-slv")).toContainText("Manteve pessoas escravizadas");
+    await page.locator(`#explorer .xn[data-i="${indexOf(indigenous)}"]`).click();
+    await expect(page.locator("#xpPanel .xp-slv")).toContainText("Manteve indígenas cativos ou administrados");
+    await expect(page.locator("#xpPanel .xp-slv")).toContainText(fixtureSite.slv[indigenous][1]);
+    await page.locator('.lang button[data-lang="en"]').click();
+    await expect(page.locator("#xpPanel .xp-slv")).toContainText("Held Indigenous people");
+    await page.locator(`#explorer .xn[data-i="${indexOf(fixtureData.people[0][0])}"]`).click();
+    await expect(page.locator("#xpPanel .xp-slv")).toHaveCount(0);
+
+    const name = fixtureData.people[indexOf(enslaver)][1] as string;
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(name.split(" ")[0]);
+    await expect(page.locator(`#xsearch li[data-i="${indexOf(enslaver)}"] .slv`)).toHaveCount(1);
     await expectNoErrors(errors);
   });
 

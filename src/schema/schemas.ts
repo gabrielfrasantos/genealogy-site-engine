@@ -102,8 +102,17 @@ export const SiteSchema = z.object({
   placeNamesPt: z.array(z.tuple([z.string(), z.string().regex(/^[gimsuy]*$/), z.string()])),
   /** FamilySearch id → [pt, en] note on a notable ancestor. */
   notable: z.record(z.string(), z.tuple([z.string(), z.string()])),
-  /** FamilySearch id → [summary, source, names] on people they enslaved. */
-  slv: z.record(z.string(), z.tuple([z.string(), z.string(), z.string()])),
+  /**
+   * FamilySearch id → [summary, source, names, kind] for people who held others in bondage.
+   * kind: "enslaved" (default when absent), "indigenous" (Indigenous captives or "administrados"), or "both".
+   */
+  slv: z.record(
+    z.string(),
+    z.union([
+      z.tuple([z.string(), z.string(), z.string()]),
+      z.tuple([z.string(), z.string(), z.string(), z.enum(["enslaved", "indigenous", "both"])]),
+    ]),
+  ),
 });
 
 export const VarsSchema = z.object({

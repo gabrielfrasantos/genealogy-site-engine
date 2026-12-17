@@ -99,3 +99,13 @@ describe("migrateData", () => {
   });
   it("refuses anything else", () => expect(() => migrateData('{"people":[[1,2]]}')).toThrow());
 });
+
+describe("site.slv kinds", () => {
+  it("accepts entries without a kind and with enslaved, indigenous or both", async () => {
+    const { SiteSchema } = await import("../../src/schema/schemas.ts");
+    const base = JSON.parse(files().site);
+    for (const slv of [{ X: ["a", "b", "c"] }, { X: ["a", "b", "c", "indigenous"] }, { X: ["a", "b", "c", "both"] }])
+      expect(SiteSchema.safeParse({ ...base, slv }).success).toBe(true);
+    expect(SiteSchema.safeParse({ ...base, slv: { X: ["a", "b", "c", "other"] } }).success).toBe(false);
+  });
+});

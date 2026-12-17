@@ -245,7 +245,10 @@ const site = {
   defaultEra: "minas",
   placeNamesPt: [["\\bBrazil\\b", "g", "Brasil"], ["\\bAzores\\b", "g", "Açores"], ["\\bLisbon\\b", "g", "Lisboa"]],
   notable: { [ids[at("FFFFFFF")]]: ["Personagem fictício: fundador inventado de Vale do Sereno.", "Fictional character: invented founder of Vale do Sereno."] },
-  slv: { [ids[at("FMFFF")]]: ["2 pessoas escravizadas (exemplo fictício)", "Lista fictícia de teste", "nomes não transcritos"] },
+  slv: {
+    [ids[at("FMFFF")]]: ["2 pessoas escravizadas (exemplo fictício)", "Lista fictícia de teste", "nomes não transcritos"],
+    [ids[at("FMFFFF")]]: ["3 indígenas administrados (exemplo fictício)", "Inventário fictício de teste", "nomes não transcritos", "indigenous"],
+  },
 };
 
 mkdirSync(OUT, { recursive: true });
