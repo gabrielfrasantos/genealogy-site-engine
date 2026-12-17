@@ -6,7 +6,7 @@
  *   2. Check a rebuild:       PARITY_SITE=genealogia PARITY_URL=http://localhost:8787/ npx playwright test --project=parity
  */
 import { expect, test } from "@playwright/test";
-import { LANGS, SECTIONS, VIEWPORTS, openSite, settle } from "./sections";
+import { LANGS, SECTIONS, VIEWPORTS, openSite, settle } from "./sections.ts";
 
 const url = process.env.PARITY_URL;
 const site = process.env.PARITY_SITE;

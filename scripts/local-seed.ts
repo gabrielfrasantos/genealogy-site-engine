@@ -8,7 +8,8 @@
  * (without vars.json the fixture vars of wrangler.jsonc apply).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { fixtureVars } from "./lib/wrangler-config.ts";
 import { join } from "node:path";
 
 const dir = process.argv[2] ?? "fixtures/demo-family";
@@ -24,18 +25,16 @@ for (const k of KEYS) {
   );
 }
 
+// Always write .dev.vars, even for the fixture: the dev server only reloads vars when the file changes,
+// and a deleted file can leave the previous site's names on screen.
 const varsFile = [join(dir, "vars.json"), join(dir, "..", "vars.json")].find(existsSync);
-if (varsFile && !dir.startsWith("fixtures")) {
-  const vars = JSON.parse(readFileSync(varsFile, "utf8")) as Record<string, string>;
-  // dotenv does not unescape quotes: wrap each value in a quote character it does not contain.
-  const quote = (v: string) => {
-    const q = ["'", '"', "`"].find((c) => !v.includes(c));
-    if (!q || v.includes("\n")) throw new Error(`cannot write this value to .dev.vars: ${v.slice(0, 30)}…`);
-    return q + v + q;
-  };
-  writeFileSync(".dev.vars", Object.entries(vars).map(([k, v]) => `${k}=${quote(v)}`).join("\n") + "\n");
-  console.log(`local KV <- ${dir}, .dev.vars <- ${varsFile}`);
-} else {
-  rmSync(".dev.vars", { force: true });
-  console.log(`local KV <- ${dir}, vars from wrangler.jsonc`);
-}
+const useFile = varsFile && !dir.startsWith("fixtures");
+const vars: Record<string, string> = useFile ? JSON.parse(readFileSync(varsFile!, "utf8")) : fixtureVars();
+// dotenv does not unescape quotes: wrap each value in a quote character it does not contain.
+const quote = (v: string) => {
+  const q = ["'", '"', "`"].find((c) => !v.includes(c));
+  if (!q || v.includes("\n")) throw new Error(`cannot write this value to .dev.vars: ${v.slice(0, 30)}…`);
+  return q + v + q;
+};
+writeFileSync(".dev.vars", Object.entries(vars).map(([k, v]) => `${k}=${quote(v)}`).join("\n") + "\n");
+console.log(`local KV <- ${dir}, .dev.vars <- ${useFile ? varsFile : "wrangler.jsonc (fixture)"}`);

@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { generationCounts, generationOf, relationLabel } from "../../src/lib/generations.ts";
+import { family, site } from "./fixture.ts";
+
+const relPt = { root: "Ponto de partida", wife: "Esposa", pat: " (lado paterno)", mat: " (lado materno)" };
+const relEn = { root: "Start", wife: "Wife", pat: " (father's side)", mat: " (mother's side)" };
+const p = (path: string, s = "M") => ({ id: "x", path, s });
+
+describe("relationLabel", () => {
+  it("names the root and the spouse", () => {
+    expect(relationLabel({ id: "r", path: "", s: "F" }, "r", "pt", relPt)).toBe("Ponto de partida");
+    expect(relationLabel({ id: "s", path: "", s: "M", spouseOf: "r" }, "r", "en", relEn)).toBe("Wife");
+  });
+  it.each([
+    ["F", "M", "Pai"],
+    ["M", "F", "Mãe"],
+    ["FM", "F", "Avó (lado paterno)"],
+    ["MFF", "M", "Bisavô (lado materno)"],
+    ["FFFF", "M", "Trisavô (lado paterno)"],
+    ["FFFFM", "F", "Tetravó (lado paterno)"],
+    ["FFFFFF", "M", "5º avô (lado paterno)"],
+    ["MMMMMMM", "F", "6ª avó (lado materno)"],
+  ])("pt %s %s → %s", (path, sex, label) => expect(relationLabel(p(path, sex), "r", "pt", relPt)).toBe(label));
+  it.each([
+    ["F", "M", "Father"],
+    ["MF", "M", "Grandfather (mother's side)"],
+    ["FFM", "F", "Great-grandmother (father's side)"],
+    ["FFFF", "M", "2nd great-grandfather (father's side)"],
+    ["F".repeat(12), "M", "10th great-grandfather (father's side)"],
+    ["F".repeat(13), "M", "11th great-grandfather (father's side)"],
+    ["F".repeat(14), "M", "12th great-grandfather (father's side)"],
+    ["F".repeat(15), "M", "13th great-grandfather (father's side)"],
+    ["F".repeat(23), "M", "21st great-grandfather (father's side)"],
+    ["F".repeat(24), "M", "22nd great-grandfather (father's side)"],
+    ["F".repeat(5), "F", "3rd great-grandmother (father's side)"],
+  ])("en %s %s → %s", (path, sex, label) => expect(relationLabel(p(path, sex), "r", "en", relEn)).toBe(label));
+  it("uses the site's own words for the spouse", () => {
+    const f = family();
+    const spouse = Object.values(f.people).find((x) => x.spouseOf)!;
+    expect(relationLabel(spouse, f.root, "pt", site().text.pt.rel)).toBe("Marido");
+  });
+});
+
+describe("generations", () => {
+  it("counts from the root", () => {
+    expect(generationOf("")).toBe(1);
+    expect(generationOf("FMF")).toBe(4);
+  });
+  it("counts ancestors per generation against a full tree", () => {
+    const counts = generationCounts(Object.values(family().people));
+    expect(counts.slice(0, 4)).toEqual([
+      { gen: 1, found: 1, slots: 1 },
+      { gen: 2, found: 2, slots: 2 },
+      { gen: 3, found: 4, slots: 4 },
+      { gen: 4, found: 8, slots: 8 },
+    ]);
+    expect(counts.at(-1)).toEqual({ gen: 8, found: 1, slots: 128 });
+    expect(counts.every((c) => c.found <= c.slots)).toBe(true);
+  });
+  it("matches the generation stored in the data", () => {
+    for (const x of Object.values(family().people)) if (!x.spouseOf) expect(x.g).toBe(generationOf(x.path));
+  });
+});

@@ -3,7 +3,7 @@
  * Same workflow as parity.spec.ts (record against live with --update-snapshots, then check a rebuild).
  */
 import { expect, test, type Page } from "@playwright/test";
-import { LANGS, openSite, settle } from "./sections";
+import { LANGS, openSite, settle } from "./sections.ts";
 
 const url = process.env.PARITY_URL;
 const site = process.env.PARITY_SITE;

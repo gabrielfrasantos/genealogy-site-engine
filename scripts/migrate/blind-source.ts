@@ -16,6 +16,7 @@ import * as walk from "acorn-walk";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
+import { migrateData } from "../../src/lib/migrate.ts";
 
 type Node = acorn.Node & Record<string, any>;
 interface Edit {
@@ -440,19 +441,7 @@ writeFileSync(join(OUT_KV, "site.json"), JSON.stringify(kvSite, null, 1) + "\n")
 for (const id of ["geo", "bounds"]) writeFileSync(join(OUT_KV, `${id}.json`), read(`data/${id}.json`));
 writeFileSync(join(OUT_KV, "data.json"), migrateData(read("data/data.json")));
 
-/**
- * Data written for an older page: people rows had 14 fields; the engine reads a 15th,
- * `ns` (source count on the shared FamilySearch tree, null when the line was researched here).
- * Current data is returned byte for byte.
- */
-export function migrateData(text: string): string {
-  const d = JSON.parse(text) as { people: unknown[][] };
-  const lens = new Set(d.people.map((p) => p.length));
-  if (lens.size === 1 && lens.has(15)) return text;
-  if (lens.size !== 1 || !lens.has(14)) fail(`unexpected people row lengths: ${[...lens]}`);
-  d.people = d.people.map((p) => [...p, null]);
-  return JSON.stringify(d);
-}
+
 writeFileSync(join("_source", SITE, "vars.json"), JSON.stringify(vars, null, 2) + "\n");
 
 if (WRITE_TEMPLATE) {

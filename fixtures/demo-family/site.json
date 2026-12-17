@@ -1,0 +1,293 @@
+{
+ "text": {
+  "pt": {
+   "docTitle": "Genealogia da família Ventura",
+   "lede": "Onde nasceram, moraram, atravessaram o Atlântico e foram sepultados {0} antepassados de {rootFull}, pelos dois lados da família, em {1} gerações de {2} até hoje. Com base em {3} documentos da árvore.",
+   "inferred": "Inferida: nasceu em Portugal e viveu depois no Brasil",
+   "treeIntro": "A ascendência de {root} está traçada em {0} gerações, pelo lado paterno e pelo materno. A roda mostra todas elas ao longo do tempo; a árvore abaixo permite recuar uma família de cada vez.",
+   "fanDesc": "Roda do tempo com todas as gerações de antepassados de {root}, cada um colorido pelo lugar de nascimento.",
+   "fanNote": "A distância do centro é o ano de nascimento, e cada anel marca um século. O lado do pai fica à esquerda e o da mãe à direita.",
+   "regions": [
+    "São Paulo",
+    "Minas Gerais",
+    "Rio de Janeiro e outros estados",
+    "Portugal continental",
+    "Açores e Madeira"
+   ],
+   "regionsD": [
+    "Campo Alvo e Ribeirão das Garças",
+    "Vila Serena e Pedra Clara",
+    "Rio de Janeiro e Alagoas",
+    "Vale do Sereno, Lisboa e Porto",
+    "Faial e Madeira"
+   ],
+   "toRoot": "Voltar para {root}",
+   "crumbsAria": "Caminho de {root} até a pessoa em foco",
+   "docIntro": "{0} registros fictícios, anexados {1} vezes a pessoas da árvore.",
+   "searchPh": "ex.: Vila Serena, inventário",
+   "srcNote": "Família fictícia de demonstração, até {0} gerações: {1} antepassados e {2} lugares no mapa.",
+   "foot2": "Os lugares desta família de demonstração são inventados, dentro de estados e países reais.",
+   "foot3": "Nenhuma pessoa desta árvore existiu.",
+   "histMun": "Municípios da época (fictícios)",
+   "rel": {
+    "root": "Ponto de partida da árvore",
+    "wife": "Marido",
+    "pat": " (lado paterno)",
+    "mat": " (lado materno)"
+   },
+   "labels": {
+    "sea": "Oceano Atlântico",
+    "az": "Açores",
+    "es": "Espanha",
+    "ma": "Marrocos"
+   }
+  },
+  "en": {
+   "docTitle": "Ventura family genealogy",
+   "lede": "Where {0} ancestors of {rootFull}, on both sides of the family, were born, made their homes, crossed the Atlantic and were buried, across {1} generations from {2} to today. Drawn from {3} documents in the family tree.",
+   "inferred": "Inferred from birth in Portugal, later life in Brazil",
+   "treeIntro": "{root}'s ancestry is traced through {0} generations on both sides. The wheel shows them all through time; the tree below steps back one family at a time.",
+   "fanDesc": "Time wheel with every generation of {root}'s ancestors, each coloured by birthplace.",
+   "fanNote": "Distance from the centre is the birth year, and each ring marks a century. The father's side is on the left, the mother's on the right.",
+   "regions": [
+    "São Paulo",
+    "Minas Gerais",
+    "Rio de Janeiro & other states",
+    "Mainland Portugal",
+    "Azores & Madeira"
+   ],
+   "regionsD": [
+    "Campo Alvo and Ribeirão das Garças",
+    "Vila Serena and Pedra Clara",
+    "Rio de Janeiro and Alagoas",
+    "Vale do Sereno, Lisbon and Porto",
+    "Faial and Madeira"
+   ],
+   "toRoot": "Back to {root}",
+   "crumbsAria": "Path from {root} to the person in focus",
+   "docIntro": "{0} fictional records, attached {1} times to people in the tree.",
+   "searchPh": "e.g. Vila Serena, inventory",
+   "srcNote": "Fictional demo family, up to {0} generations: {1} ancestors and {2} places on the map.",
+   "foot2": "The places of this demo family are invented, inside real states and countries.",
+   "foot3": "No one in this tree ever lived.",
+   "histMun": "Municipalities of the time (fictional)",
+   "rel": {
+    "root": "Starting point of the tree",
+    "wife": "Husband",
+    "pat": " (father's side)",
+    "mat": " (mother's side)"
+   },
+   "labels": {
+    "sea": "Atlantic Ocean",
+    "az": "Azores",
+    "es": "Spain",
+    "ma": "Morocco"
+   }
+  }
+ },
+ "map": {
+  "bounds": [
+   [
+    -25.5,
+    -52.5
+   ],
+   [
+    43.5,
+    -6
+   ]
+  ],
+  "hideCountries": [
+   "Portugal"
+  ],
+  "highlightStates": [
+   "SP",
+   "MG",
+   "RJ"
+  ],
+  "labels": [
+   [
+    "@sea",
+    12,
+    -30,
+    "sea"
+   ],
+   [
+    "Minas Gerais",
+    -18.6,
+    -45.6,
+    "state big"
+   ],
+   [
+    "São Paulo",
+    -22.3,
+    -50.4,
+    "state big"
+   ],
+   [
+    "Rio de Janeiro",
+    -22.35,
+    -42.1,
+    "state"
+   ],
+   [
+    "Alagoas",
+    -9.6,
+    -35.7,
+    "state"
+   ],
+   [
+    "Portugal",
+    39.6,
+    -7.1,
+    ""
+   ],
+   [
+    "@az",
+    39.8,
+    -27.6,
+    ""
+   ],
+   [
+    "Madeira",
+    33.4,
+    -16.4,
+    ""
+   ],
+   [
+    "@es",
+    40.4,
+    -3.9,
+    "state"
+   ],
+   [
+    "@ma",
+    31.8,
+    -6.6,
+    "state"
+   ]
+  ]
+ },
+ "eras": [
+  {
+   "id": "ilhas",
+   "a": 1750,
+   "b": 1900,
+   "o": 4,
+   "t": "Açores e Madeira",
+   "re": "Azores|Madeira",
+   "q": [
+    {
+     "t": "um trecho fictício sobre as ilhas",
+     "a": "Autora Exemplo",
+     "w": "Um estudo fictício",
+     "pub": "Revista de Testes, v. 1",
+     "p": "p. 1",
+     "u": "https://example.org/estudo",
+     "k": "Outra",
+     "i": "Instituto Exemplo"
+    }
+   ],
+   "miss": [
+    {
+     "a": "Autor Exemplo",
+     "w": "Obra fictícia",
+     "why": "sem texto aberto"
+    }
+   ],
+   "src": [
+    {
+     "t": "Jornal fictício",
+     "u": "https://example.org/jornal",
+     "d": "Um jornal inventado."
+    }
+   ]
+  },
+  {
+   "id": "reino",
+   "a": 1750,
+   "b": 1910,
+   "o": 3,
+   "t": "Portugal continental",
+   "re": "Leiria|Lisboa|Lisbon|Porto",
+   "q": [
+    {
+     "t": "um trecho fictício sobre o reino",
+     "a": "Autora Exemplo",
+     "w": "Um estudo fictício",
+     "pub": "Revista de Testes, v. 1",
+     "p": "p. 1",
+     "u": "https://example.org/estudo",
+     "k": "USP",
+     "i": "USP"
+    }
+   ],
+   "miss": [],
+   "src": []
+  },
+  {
+   "id": "minas",
+   "a": 1800,
+   "b": 1940,
+   "o": 1,
+   "t": "Sul de Minas",
+   "re": "Minas Gerais",
+   "q": [
+    {
+     "t": "um trecho fictício sobre Minas",
+     "a": "Autora Exemplo",
+     "w": "Um estudo fictício",
+     "pub": "Revista de Testes, v. 1",
+     "p": "p. 1",
+     "u": "https://example.org/estudo",
+     "k": "Unicamp",
+     "i": "Unicamp"
+    }
+   ],
+   "miss": [],
+   "src": []
+  },
+  {
+   "id": "oeste",
+   "a": 1860,
+   "b": 1960,
+   "o": 0,
+   "t": "Oeste paulista",
+   "re": "São Paulo",
+   "draft": true,
+   "q": [],
+   "miss": [],
+   "src": []
+  }
+ ],
+ "defaultEra": "minas",
+ "placeNamesPt": [
+  [
+   "\\bBrazil\\b",
+   "g",
+   "Brasil"
+  ],
+  [
+   "\\bAzores\\b",
+   "g",
+   "Açores"
+  ],
+  [
+   "\\bLisbon\\b",
+   "g",
+   "Lisboa"
+  ]
+ ],
+ "notable": {
+  "DEMO-A32": [
+   "Personagem fictício: fundador inventado de Vale do Sereno.",
+   "Fictional character: invented founder of Vale do Sereno."
+  ]
+ },
+ "slv": {
+  "DEMO-A27": [
+   "2 pessoas escravizadas (exemplo fictício)",
+   "Lista fictícia de teste",
+   "nomes não transcritos"
+  ]
+ }
+}

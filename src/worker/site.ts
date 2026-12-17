@@ -39,7 +39,7 @@ export function fillNames<T>(value: T, vars: Pick<SiteVars, "ROOT_NAME" | "ROOT_
 }
 
 /** What the page reads from <script id="site">: KV content, with names and colours from vars. */
-export function buildSite(kvSite: Record<string, any>, vars: SiteVars) {
+export function buildSite(kvSite: Record<string, any>, vars: SiteVars): Record<string, any> {
   const text = fillNames(kvSite.text, vars);
   return {
     ...kvSite,

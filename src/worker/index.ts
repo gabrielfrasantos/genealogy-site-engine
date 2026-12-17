@@ -1,6 +1,6 @@
 import template from "virtual:page-template";
-import { compile, render, type SiteContent } from "./render";
-import { VAR_NAMES, type SiteVars } from "./site";
+import { compile, render, type SiteContent } from "./render.ts";
+import { VAR_NAMES, type SiteVars } from "./site.ts";
 
 export interface Env extends SiteVars {
   SITE_KV: KVNamespace;

@@ -1,4 +1,4 @@
-import { buildSite, parsePalette, type SiteVars } from "./site";
+import { buildSite, parsePalette, type SiteVars } from "./site.ts";
 
 const SLOT = /\{\{slot:(\w+)\}\}/g;
 

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
-import { assembleTemplate } from "./assemble";
+import { assembleTemplate } from "./assemble.ts";
 
 const ID = "virtual:page-template";
 const RESOLVED = "\0" + ID;
