@@ -298,6 +298,19 @@ let palette = cssPalette;
       }
     }
   });
+  // Portuguese place names: function $(e){return "pt"===h&&e?e.replace(/x/g,"y")...:e}, a chain of .replace calls.
+  walk.simple(ast, {
+    ConditionalExpression(n: Node) {
+      const chain: [string, string, string][] = [];
+      let c: Node = n.consequent;
+      while (c.type === "CallExpression" && c.callee.type === "MemberExpression" && c.callee.property.name === "replace" && c.arguments[0]?.regex) {
+        chain.unshift([c.arguments[0].regex.pattern, c.arguments[0].regex.flags, c.arguments[1].value]);
+        c = c.callee.object;
+      }
+      if (chain.length >= 2 && c.type === "Identifier") site.placeNamesPt = chain;
+    },
+  });
+  if (!site.placeNamesPt) fail("app.js: Portuguese place-name list not found");
   // Default era: `let x = "<era id>"`.
   const eraIds = new Set(site.eras.map((e: any) => e.id));
   walk.simple(ast, {
