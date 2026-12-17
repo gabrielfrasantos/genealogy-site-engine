@@ -1,0 +1,1 @@
+L.HeatLayer&&function(p){const r=p._redraw;p._redraw=function(){const s=this._map&&this._map.getSize();if(!s||!s.x||!s.y){this._frame=null;return}return r.call(this)}}(L.HeatLayer.prototype);

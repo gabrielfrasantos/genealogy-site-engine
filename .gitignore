@@ -10,3 +10,5 @@ dist/
 test-results/
 playwright-report/
 coverage/
+_work/
+.dev.vars*

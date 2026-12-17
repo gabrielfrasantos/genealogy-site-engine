@@ -1,0 +1,7 @@
+
+@keyframes xpPwm{0%,100%{opacity:1}50%{opacity:0}}
+#explorer .xn.sel,#explorer.flt .xn.sel{animation:xpPwm 1.4s ease-in-out infinite}
+.xc-star{fill:#F2B620;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35));stroke:#142038;stroke-linejoin:round;pointer-events:none}
+.xp-star{display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0 0;padding:.55rem .7rem;border-radius:8px;background:rgba(224,165,38,.14);font-size:.88rem;line-height:1.35}
+.xp-star b{color:#B07F12;font-size:1.05rem;line-height:1.2}
+.xq-star{color:#E0A526;margin-left:.3rem}
