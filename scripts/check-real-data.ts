@@ -1,9 +1,9 @@
 /**
  * Blocks commits that contain real family data.
  *
- * Builds a deny-list from the people in _source/<site>/parts/data/data.json (git-ignored, local only):
+ * Builds a deny-list from the people in _source/ and _sites/ (git-ignored, local only):
  * full names, "first last" short forms and FamilySearch IDs. Then scans the staged files.
- * Where _source/ is absent (CI, a fresh clone) it says so and only applies the path rules.
+ * Where neither exists (CI, a fresh clone) it says so and only applies the path rules.
  *
  *   node scripts/check-real-data.ts            # staged files (pre-commit)
  *   node scripts/check-real-data.ts --all      # every tracked file
@@ -14,8 +14,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SOURCE = "_source";
-const FORBIDDEN_PATHS = [/^_source\//, /^baseline-live\//, /\.dev\.vars$/];
+const SOURCES = ["_source", "_sites"];
+const FORBIDDEN_PATHS = [/^_source\//, /^_sites\//, /^baseline-live\//, /\.dev\.vars$/];
 
 export const normalize = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -35,13 +35,16 @@ export function denyList(people: unknown[][]): Set<string> {
 }
 
 function loadDenyList(): Set<string> | null {
-  if (!existsSync(SOURCE)) return null;
+  // Real data lives in _source/<worker>/ (phase 1 extraction) and _sites/<site>/ (downloaded from KV).
+  const files = SOURCES.filter(existsSync).flatMap((dir) =>
+    readdirSync(dir).flatMap((site) =>
+      [join(dir, site, "parts", "data", "data.json"), join(dir, site, "kv", "data.json"), join(dir, site, "data.json")].filter(existsSync),
+    ),
+  );
+  if (files.length === 0) return null;
   const deny = new Set<string>();
-  for (const site of readdirSync(SOURCE)) {
-    const f = join(SOURCE, site, "parts", "data", "data.json");
-    if (!existsSync(f)) continue;
+  for (const f of files)
     for (const t of denyList((JSON.parse(readFileSync(f, "utf8")) as { people: unknown[][] }).people)) deny.add(t);
-  }
   if (existsSync(".realdata-allow"))
     for (const line of readFileSync(".realdata-allow", "utf8").split("\n")) deny.delete(normalize(line));
   return deny;
@@ -75,7 +78,7 @@ function main() {
   for (const f of files) if (FORBIDDEN_PATHS.some((re) => re.test(f))) problems.push(`${f}: path must never be committed`);
 
   const deny = loadDenyList();
-  if (!deny) console.warn("check-real-data: no _source/ here, only path rules were checked");
+  if (!deny) console.warn("check-real-data: no real data (_source/, _sites/) here, only path rules were checked");
   else
     for (const f of files) {
       let text: string;
@@ -87,7 +90,7 @@ function main() {
       if (text.includes("\0")) continue; // binary
       const hits = findHits(text, deny);
       // Report how many, never which: the hook's output can end up in logs.
-      if (hits.length) problems.push(`${f}: ${hits.length} real name(s)/ID(s) from _source/ (run with --show to list)`);
+      if (hits.length) problems.push(`${f}: ${hits.length} real name(s)/ID(s) from the local real data (run with --show to list)`);
       if (hits.length && process.argv.includes("--show")) problems.push(...hits.map((h) => `    ${h}`));
     }
   if (problems.length) {

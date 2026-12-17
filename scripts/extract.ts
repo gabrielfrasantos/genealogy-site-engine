@@ -11,8 +11,8 @@
  */
 import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { accountId, cf } from "./lib/cf-api.ts";
 
-const API = "https://api.cloudflare.com/client/v4";
 const DEFAULT_WORKERS = ["genealogia", "genealogia-frahiabergamasco"];
 const OUT = "_source";
 
@@ -21,22 +21,6 @@ const offline = args.includes("--offline");
 const workers = args.filter((a) => !a.startsWith("--"));
 if (workers.length === 0) workers.push(...DEFAULT_WORKERS);
 
-async function cf(path: string): Promise<Response> {
-  const headers: Record<string, string> = {};
-  if (process.env.CLOUDFLARE_API_TOKEN) headers.authorization = `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`;
-  const res = await fetch(API + path, { headers });
-  if (!res.ok) throw new Error(`GET ${path}: HTTP ${res.status}`);
-  return res;
-}
-
-async function accountId(): Promise<string> {
-  if (process.env.CLOUDFLARE_ACCOUNT_ID) return process.env.CLOUDFLARE_ACCOUNT_ID;
-  const body = (await (await cf("/accounts")).json()) as { result: { id: string }[] };
-  if (body.result.length !== 1) throw new Error("Set CLOUDFLARE_ACCOUNT_ID: the token sees several accounts");
-  return body.result[0].id;
-}
-
-/** The content endpoint answers multipart/form-data; return the main module. */
 async function download(account: string, worker: string): Promise<{ js: string; settings: unknown }> {
   const res = await cf(`/accounts/${account}/workers/scripts/${worker}/content/v2`);
   const form = await res.formData();

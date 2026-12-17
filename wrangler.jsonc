@@ -1,13 +1,15 @@
 // One Worker per family site, each with its own KV namespace (binding SITE_KV, keys: data, geo, bounds, site)
 // and its own vars (SITE_TITLE, SITE_DESCRIPTION, ROOT_NAME, ROOT_FULL_NAME, PALETTE).
 // Real values never live in this file: vars are set in Cloudflare (keep_vars keeps them across deploys)
-// with `npm run site:vars`, and data goes to KV with `npm run site:upload`.
+// with `npm run site:vars -- <env>`, and data goes to KV with `npm run site:upload -- <env>`.
+// `npm run deploy -- <env>` builds and deploys the code; see CLAUDE.md.
 //
 // The top level is local development with the fictional fixture family (fixtures/demo-family).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "genealogy-dev",
   "main": "src/worker/index.ts",
+  "keep_vars": true,
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "kv_namespaces": [{ "binding": "SITE_KV", "id": "local-dev" }],
@@ -23,28 +25,34 @@
     "genealogia": {
       "name": "genealogia",
       "workers_dev": false,
-      "keep_vars": true,
+      "preview_urls": false,
+      // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
+      "vars": {},
       "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-genealogia" }]
     },
     "genealogia-preview": {
       "name": "genealogia-preview",
       "workers_dev": true,
       "preview_urls": false,
-      "keep_vars": true,
+      // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
+      "vars": {},
       "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-genealogia-preview" }]
     },
     // gfdossantos.com/frahiabergamasco, reached through the service binding FRAHIA.
     "frahiabergamasco": {
       "name": "genealogia-frahiabergamasco",
       "workers_dev": false,
-      "keep_vars": true,
+      "preview_urls": false,
+      // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
+      "vars": {},
       "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-frahiabergamasco" }]
     },
     "frahiabergamasco-preview": {
       "name": "genealogia-frahiabergamasco-preview",
       "workers_dev": true,
       "preview_urls": false,
-      "keep_vars": true,
+      // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
+      "vars": {},
       "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-frahiabergamasco-preview" }]
     }
   }

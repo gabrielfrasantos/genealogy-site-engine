@@ -1,5 +1,7 @@
 # Real family data: never commit
 _source/
+_sites/
+.realdata-allow
 baseline-live/
 .dev.vars
 *.local.json

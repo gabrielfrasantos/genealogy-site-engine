@@ -23,7 +23,13 @@
     "validate": "node scripts/validate.ts",
     "fixture": "node scripts/fixture/make-demo-family.ts && node scripts/validate.ts fixtures/demo-family",
     "check:real-data": "node scripts/check-real-data.ts --all",
-    "check": "npm run typecheck && npm test && npm run validate -- fixtures/demo-family && npm run check:real-data"
+    "check": "npm run typecheck && npm test && npm run validate -- fixtures/demo-family && npm run check:real-data",
+    "site": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 node scripts/site.ts",
+    "site:status": "npm run site -- status",
+    "site:download": "npm run site -- download",
+    "site:upload": "npm run site -- upload",
+    "site:vars": "npm run site -- vars",
+    "deploy": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 node scripts/deploy.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.2",

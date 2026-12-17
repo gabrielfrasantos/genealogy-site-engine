@@ -1,0 +1,54 @@
+# Deploys the engine (code only; family data stays in KV) after the tests pass, and only by hand.
+# Production envs also wait for approval in the "production" GitHub environment.
+# Secrets: CLOUDFLARE_API_TOKEN (Workers Scripts edit, Workers KV read). Variable: CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: wrangler.jsonc environment
+        type: choice
+        options:
+          - genealogia-preview
+          - frahiabergamasco-preview
+          - genealogia
+          - frahiabergamasco
+      confirm:
+        description: For production, type the env name again
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ endsWith(inputs.env, '-preview') && 'preview' || 'production' }}
+    steps:
+      - name: Production needs the env name typed twice
+        if: ${{ !endsWith(inputs.env, '-preview') && inputs.confirm != inputs.env }}
+        run: |
+          echo "::error::type '${{ inputs.env }}' in the confirm field to deploy to production"
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Deploy
+        run: node scripts/deploy.ts "$DEPLOY_ENV" --apply ${{ !endsWith(inputs.env, '-preview') && '--production' || '' }}
+        env:
+          DEPLOY_ENV: ${{ inputs.env }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

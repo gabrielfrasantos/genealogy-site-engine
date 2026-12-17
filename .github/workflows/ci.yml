@@ -1,0 +1,67 @@
+# Tests on every push and pull request. Uses only the fictional fixture family: the repo holds no real data.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: Regenerate the visual snapshots in the CI container and upload them as an artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: node scripts/validate.ts fixtures/demo-family
+      - name: Fixture is reproducible
+        run: node scripts/fixture/make-demo-family.ts && git diff --exit-code fixtures/
+      - name: No real-data paths in the tree
+        run: node scripts/check-real-data.ts --all
+
+  e2e:
+    runs-on: ubuntu-latest
+    # Same image as the committed snapshots, so fonts and rendering match. Keep in step with @playwright/test.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright (smoke, logic, visual)
+        run: npx playwright test --project=e2e ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: inputs.update_snapshots
+        with:
+          name: visual-snapshots
+          path: tests/e2e/__screenshots__/
