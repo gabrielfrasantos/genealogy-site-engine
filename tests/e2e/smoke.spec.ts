@@ -81,6 +81,26 @@ test.describe("desktop", () => {
     await expect(page.locator("text=⛓").first()).toBeVisible();
   });
 
+  test("lists municipal boundaries in the map legend only when the site has them", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#legend .hl.mun")).toHaveCount(1);
+
+    // The same page with an empty municipal layer, as on a site whose bounds carry only states.
+    await page.route("**/", async (route) => {
+      const res = await route.fetch();
+      const html = (await res.text()).replace(/(<script type="application\/json" id="bounds">)(.*?)(<\/script>)/s, (_m, a, json, b) => {
+        const bounds = JSON.parse(json);
+        bounds.m = Object.fromEntries(Object.keys(bounds.m).map((y) => [y, ""]));
+        return a + JSON.stringify(bounds) + b;
+      });
+      await route.fulfill({ response: res, body: html });
+    });
+    const errors = await open(page);
+    await expect(page.locator("#legend .histkey")).toBeVisible();
+    await expect(page.locator("#legend .hl.mun")).toHaveCount(0);
+    await expectNoErrors(errors);
+  });
+
   test("shows generation counts", async ({ page }) => {
     await open(page);
     await expect(page.locator("#geracoes")).toContainText("G4");
