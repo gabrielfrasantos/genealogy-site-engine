@@ -71,7 +71,8 @@ export function validateSite(files: SiteFiles, now = new Date()): Issue[] {
       const unknown = ids.filter((id) => !people.has(id)).length;
       if (unknown) issues.push({ level: "warning", where: "audit.people", message: `${unknown} of ${ids.length} audited people are not in data: they will not show` });
       for (const [id, p] of Object.entries(audit.people))
-        if (p.score > p.document + p.consistency + p.link + 1e-9)
+        // the score is rounded half up to one decimal; the parts are not
+        if (p.score > p.document + p.consistency + p.link + 0.05 + 1e-9)
           issues.push({ level: "error", where: `audit.people.${id}`, message: "score is above the sum of its parts" });
     }
   }

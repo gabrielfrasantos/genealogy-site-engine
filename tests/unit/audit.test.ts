@@ -40,6 +40,14 @@ describe("audit key", () => {
     expect(run(demoAudit({ "DEMO-A04": p })).map((i) => i.message)).toContain("score is above the sum of its parts");
   });
 
+  it("a score rounded half up to one decimal is not above its parts", () => {
+    // fsaudit rounds the score (3.25 -> 3.3) but keeps the parts exact
+    const p = { ...demoAudit().people["DEMO-A04"], score: 3.3, document: 1, consistency: 1.75, link: 0.5 };
+    expect(run(demoAudit({ "DEMO-A04": p })).map((i) => i.message)).not.toContain("score is above the sum of its parts");
+    const over = { ...p, score: 3.4 };
+    expect(run(demoAudit({ "DEMO-A04": over })).map((i) => i.message)).toContain("score is above the sum of its parts");
+  });
+
   it("people who are not on the site are a warning, counted", () => {
     const w = run(demoAudit({ "DEMO-ZZZ": demoAudit().people["DEMO-A04"] })).filter((i) => i.level === "warning");
     expect(w.map((i) => i.message)).toEqual(["1 of 3 audited people are not in data: they will not show"]);
