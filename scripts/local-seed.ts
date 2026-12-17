@@ -4,8 +4,8 @@
  *   node scripts/local-seed.ts fixtures/demo-family     # the fictional family (default)
  *   node scripts/local-seed.ts _source/genealogia/kv    # real data, for the parity check
  *
- * The folder holds data.json, geo.json, bounds.json, site.json and optionally vars.json
- * (without vars.json the fixture vars of wrangler.jsonc apply).
+ * The folder holds data.json, geo.json, bounds.json, site.json and optionally audit.json and vars.json
+ * (without vars.json the fixture vars of wrangler.jsonc apply; without audit.json the local key is removed).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,15 +14,18 @@ import { join } from "node:path";
 
 const dir = process.argv[2] ?? "fixtures/demo-family";
 const KEYS = ["data", "geo", "bounds", "site"];
+const OPTIONAL_KEYS = ["audit"];
+const wrangler = (args: string[]) =>
+  execFileSync("npx", ["--no", "--", "wrangler", "kv", "key", ...args, "--local", "--binding", "SITE_KV"], {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, WRANGLER_HIDE_BANNER: "true", WRANGLER_LOG: "error" },
+  });
 
-for (const k of KEYS) {
+for (const k of [...KEYS, ...OPTIONAL_KEYS]) {
   const file = join(dir, `${k}.json`);
-  if (!existsSync(file)) throw new Error(`${file} is missing`);
-  execFileSync(
-    "npx",
-    ["--no", "--", "wrangler", "kv", "key", "put", "--local", "--binding", "SITE_KV", k, "--path", file],
-    { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, WRANGLER_HIDE_BANNER: "true", WRANGLER_LOG: "error" } },
-  );
+  if (existsSync(file)) wrangler(["put", k, "--path", file]);
+  else if (OPTIONAL_KEYS.includes(k)) wrangler(["delete", k]); // never leave another site's audit behind
+  else throw new Error(`${file} is missing`);
 }
 
 // Always write .dev.vars, even for the fixture: the dev server only reloads vars when the file changes,

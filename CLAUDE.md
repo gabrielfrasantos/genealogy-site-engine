@@ -36,7 +36,9 @@ tests/parity         Playwright against a real site (local only; snapshots in ba
 ## Data model (source of truth: `src/schema/schemas.ts`)
 
 KV keys per site: `data` (people, docs, places, map points, crossings; positional arrays), `geo` (topojson),
-`bounds` (historic boundaries, delta-encoded), `site` (texts pt/en, map settings, eras, notable, slv).
+`bounds` (historic boundaries, delta-encoded), `site` (texts pt/en, map settings, eras, notable, slv),
+and optionally `audit` (per-person scores, problems and leads from family-search-audit, keyed by FamilySearch id;
+the page shows them in Generations and the profile; without the key the page is unchanged).
 Vars: `SITE_TITLE`, `SITE_DESCRIPTION`, `ROOT_NAME`, `ROOT_FULL_NAME`, `PALETTE` (JSON array, one colour per region).
 Texts in `site.text` may use `{root}` / `{rootFull}`; the Worker fills them from vars.
 
@@ -49,6 +51,7 @@ npm run test:visual:baseline      # local visual baseline before a page change (
 npm run dev                       # fixture family at the Vite dev server
 node scripts/local-seed.ts _sites/genealogia && npx vite dev   # a real site, locally only
 npm run validate -- _sites/genealogia
+npm run audit:import -- <fsaudit-export.json> _sites/genealogia   # fsaudit --export-site -> _sites/<site>/audit.json
 npm run site:status -- <env>      # read-only
 npm run site:upload -- <env>      # dry run; --apply writes (ask first)
 npm run deploy -- <env>           # build + wrangler dry run; --apply deploys (production also needs --production and the owner's OK)

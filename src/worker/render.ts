@@ -2,12 +2,13 @@ import { buildSite, parsePalette, type SiteVars } from "./site.ts";
 
 const SLOT = /\{\{slot:(\w+)\}\}/g;
 
-/** The four KV values, as stored: JSON text. */
+/** The KV values, as stored: JSON text. `audit` is optional. */
 export interface SiteContent {
   data: string;
   geo: string;
   bounds: string;
   site: string;
+  audit?: string;
 }
 
 export type Compiled = (string | { slot: string })[];
@@ -48,6 +49,7 @@ export function render(compiled: Compiled, content: SiteContent, vars: SiteVars)
     data: () => jsonBlock(content.data),
     geo: () => jsonBlock(content.geo),
     bounds: () => jsonBlock(content.bounds),
+    audit: () => jsonBlock(content.audit ?? "null"),
     site: () => JSON.stringify(site).replace(/</g, "\\u003c"),
   };
   return compiled

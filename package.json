@@ -20,6 +20,7 @@
     "test:parity": "playwright test --project=parity",
     "e2e:server": "node scripts/local-seed.ts fixtures/demo-family && vite build && vite preview --port 8788 --strictPort",
     "validate": "node scripts/validate.ts",
+    "audit:import": "node scripts/audit-import.ts",
     "fixture": "node scripts/fixture/make-demo-family.ts && node scripts/validate.ts fixtures/demo-family",
     "check:real-data": "node scripts/check-real-data.ts --all",
     "check": "npm run typecheck && npm test && npm run validate -- fixtures/demo-family && npm run check:real-data",

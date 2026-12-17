@@ -15,6 +15,8 @@ export const HEADERS = {
 };
 
 const KEYS = ["data", "geo", "bounds", "site"] as const;
+/** Keys a site may lack: the page works without them. */
+const OPTIONAL_KEYS = ["audit"] as const;
 const compiled = compile(template);
 
 /** Rendered page, kept for a minute per isolate so most requests skip KV. */
@@ -25,10 +27,11 @@ async function page(env: Env): Promise<string> {
   if (memo && Date.now() - memo.at < MEMO_MS) return memo.html;
   const missingVars = VAR_NAMES.filter((k) => typeof env[k] !== "string" || env[k] === "");
   if (missingVars.length) throw new SiteError(`missing Worker vars: ${missingVars.join(", ")}`);
-  const values = await Promise.all(KEYS.map((k) => env.SITE_KV.get(k)));
+  const all = [...KEYS, ...OPTIONAL_KEYS];
+  const values = await Promise.all(all.map((k) => env.SITE_KV.get(k)));
   const missing = KEYS.filter((_, i) => values[i] == null);
   if (missing.length) throw new SiteError(`missing KV keys: ${missing.join(", ")}`);
-  const content = Object.fromEntries(KEYS.map((k, i) => [k, values[i]!])) as unknown as SiteContent;
+  const content = Object.fromEntries(all.flatMap((k, i) => (values[i] == null ? [] : [[k, values[i]]]))) as unknown as SiteContent;
   const html = render(compiled, content, env);
   memo = { html, at: Date.now() };
   return html;

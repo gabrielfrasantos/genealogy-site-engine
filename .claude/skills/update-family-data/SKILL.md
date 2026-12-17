@@ -30,3 +30,15 @@ Real data never enters git. Work only in `_sites/<site>/` (git-ignored).
    Changes show within about 5 minutes (edge cache 300 s, isolate memo 60 s).
 
 Never paste real names or IDs into commit messages, issues or chat summaries meant for git; describe changes by count ("added 3 people, 2 documents").
+
+## Audit scores (optional `audit` key)
+
+The scores, problems and leads from [family-search-audit](https://github.com/gabrielfrasantos/family-search-audit)
+are refreshed separately from the family data:
+
+1. In family-search-audit: `python -m fsaudit <ROOT-ID> --tree --export-site /tmp/audit-export.json`
+   (`--resume` continues a stopped run; the FamilySearch session token lasts a few hours).
+2. `npm run audit:import -- /tmp/audit-export.json _sites/<site>` keeps the site's people, trims problems and leads,
+   validates, and writes `_sites/<site>/audit.json` (git-ignored). It prints counts and sizes only.
+3. Steps 4–6 above: look at it locally, then preview, then production. `site:upload` sends `audit` when the file exists
+   and never deletes it from KV.

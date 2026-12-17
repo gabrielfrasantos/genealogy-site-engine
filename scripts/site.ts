@@ -24,6 +24,8 @@ import { siteEnvs } from "./lib/wrangler-config.ts";
 import { loadSiteDir } from "./validate.ts";
 
 export const KV_KEYS = ["data", "geo", "bounds", "site"] as const;
+/** Keys a site may lack (the page works without them): uploaded when the file exists, never deleted. */
+export const OPTIONAL_KV_KEYS = ["audit"] as const;
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
@@ -96,6 +98,10 @@ async function status(e: ReturnType<typeof envOf>) {
     const v = present.has(k) ? await readKv(account, e.kv, k) : null;
     console.log(`  kv ${k}: ${v == null ? "MISSING" : `${kb(v)} ${hash(v)}`}`);
   }
+  for (const k of OPTIONAL_KV_KEYS) {
+    const v = present.has(k) ? await readKv(account, e.kv, k) : null;
+    console.log(`  kv ${k}: ${v == null ? "not set (optional)" : `${kb(v)} ${hash(v)}`}`);
+  }
 }
 
 async function download(e: ReturnType<typeof envOf>, dir: string) {
@@ -106,6 +112,14 @@ async function download(e: ReturnType<typeof envOf>, dir: string) {
   for (const k of KV_KEYS) {
     const v = await readKv(account, needKv(e), k);
     if (v == null) throw new Error(`kv ${k} is missing in ${e.name}`);
+    writeFileSync(join(dir, `${k}.json`), v);
+    console.log(`  ${k}.json  ${kb(v)} ${hash(v)}`);
+  }
+  const present = await listKv(account, needKv(e));
+  for (const k of OPTIONAL_KV_KEYS) {
+    if (!present.has(k)) continue;
+    const v = await readKv(account, needKv(e), k);
+    if (v == null) continue;
     writeFileSync(join(dir, `${k}.json`), v);
     console.log(`  ${k}.json  ${kb(v)} ${hash(v)}`);
   }
@@ -132,7 +146,8 @@ async function upload(e: ReturnType<typeof envOf>, dir: string) {
   const ns = needKv(e);
   const put: { key: string; value: string }[] = [];
   const present = await listKv(account, ns);
-  for (const k of KV_KEYS) {
+  const keys: string[] = [...KV_KEYS, ...OPTIONAL_KV_KEYS.filter((k) => existsSync(join(dir, `${k}.json`)))];
+  for (const k of keys) {
     const local = readFileSync(join(dir, `${k}.json`), "utf8");
     const remote = present.has(k) ? await readKv(account, ns, k) : null;
     const same = remote === local;

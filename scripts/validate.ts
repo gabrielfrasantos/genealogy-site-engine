@@ -16,7 +16,8 @@ export function loadSiteDir(dir: string) {
   const read = (k: string) => readFileSync(join(dir, `${k}.json`), "utf8");
   const varsFile = [join(dir, "vars.json"), join(dir, "..", "vars.json")].find(existsSync);
   const vars = varsFile && !dir.startsWith("fixtures") ? (JSON.parse(readFileSync(varsFile, "utf8")) as Record<string, string>) : fixtureVars();
-  return { data: read("data"), geo: read("geo"), bounds: read("bounds"), site: read("site"), vars };
+  const audit = existsSync(join(dir, "audit.json")) ? read("audit") : undefined;
+  return { data: read("data"), geo: read("geo"), bounds: read("bounds"), site: read("site"), vars, audit };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

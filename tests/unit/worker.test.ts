@@ -49,6 +49,16 @@ describe("worker", () => {
     e.SITE_KV = { get: async (k: string) => (reads++, inner(k)) } as unknown as KVNamespace;
     await get("/", e);
     await get("/", e);
-    expect(reads).toBe(4);
+    expect(reads).toBe(5); // four keys and the optional audit, once
   });
+  it("works without the optional audit key, and inlines it when present", async () => {
+    const without = await (await get("/")).text();
+    expect(without).toContain('<script type="application/json" id="audit">null</script>');
+    resetCache();
+    const audit = JSON.stringify({ version: 1, people: {} });
+    const withIt = await (await get("/", env({ audit }))).text();
+    expect(withIt).toContain(`<script type="application/json" id="audit">${audit}</script>`);
+  });
+  it("still 503s for a missing required key when the audit is there", async () =>
+    expect((await get("/", env({ data: null, audit: "{}" }))).status).toBe(503));
 });

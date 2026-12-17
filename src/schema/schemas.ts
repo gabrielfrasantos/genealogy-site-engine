@@ -123,5 +123,33 @@ export const VarsSchema = z.object({
   PALETTE: z.string(),
 });
 
+/**
+ * Optional KV key `audit`: the per-person audit written by family-search-audit (`--export-site`,
+ * format version 1), trimmed by scripts/audit-import.ts. Keyed by FamilySearch id.
+ */
+const score = z.number().min(0).max(10);
+export const AuditPersonSchema = z.object({
+  score,
+  label: z.string(),
+  document: z.number().min(0).max(4),
+  consistency: z.number().min(0).max(4),
+  link: z.number().min(0).max(2),
+  line: z.number().min(0).max(1).optional(),
+  generation: z.number().int().min(1).optional(),
+  parentsNamed: z.array(z.string()),
+  partial: z.boolean(),
+  problems: z.array(z.object({ severity: z.enum(["error", "warning"]), code: z.string(), message: z.string() })),
+  leads: z.array(z.object({ title: z.string(), why: z.string().optional(), priority: z.number().int(), url: z.string() })),
+});
+export const AuditSchema = z.object({
+  version: z.literal(1),
+  tool: z.string(),
+  created: z.string(),
+  mode: z.enum(["tree", "family"]),
+  root: z.string(),
+  people: z.record(z.string(), AuditPersonSchema),
+});
+
+export type AuditJson = z.infer<typeof AuditSchema>;
 export type SiteJson = z.infer<typeof SiteSchema>;
 export type DataJson = z.infer<typeof DataSchema>;

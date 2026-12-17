@@ -70,3 +70,12 @@
 .gx-rrow select{font:500 .85rem var(--sans);padding:.2rem .3rem;border:1px solid var(--rule);border-radius:2px;background:var(--paper);color:var(--ink)}
 .gx-rpop p{margin:.5rem 0 0;color:var(--ink-3);font-size:.76rem}
 #explorer .gx-out{display:none}
+/* FamilySearch audit (optional KV key "audit") */
+.gx-aus{font-weight:600}
+.gx-aud{margin:.8rem 0 0;padding:.6rem 0 0;border-top:1px solid var(--rule,#e3e0d8)}
+.gx-aud h4{margin:0;font:600 .86rem/1.3 var(--sans)}
+.gx-aud h5{margin:.6rem 0 .2rem;font:600 .76rem/1.3 var(--sans);color:var(--ink-2)}
+.gx-aul{margin:0;padding-left:1.1rem;font:400 .8rem/1.4 var(--sans);color:var(--ink-2)}
+.gx-aul li{margin:.15rem 0}
+.gx-aul li.gx-err::marker{color:#b23b3b}
+.gx-aul li.gx-warn::marker{color:#dd7a2a}

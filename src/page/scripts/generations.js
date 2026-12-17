@@ -2,6 +2,9 @@
 var dataEl=document.getElementById("data"),root=document.getElementById("geracoes");
 if(!dataEl||!root)return;
 var D=JSON.parse(dataEl.textContent);
+/* optional per-person audit from family-search-audit (KV key "audit"); null when the site has none */
+var AU=null;try{AU=JSON.parse((document.getElementById("audit")||{}).textContent||"null")}catch(e){AU=null}
+var AP=AU&&AU.people&&typeof AU.people==="object"?AU.people:{},HASAU=Object.keys(AP).length>0;
 var P=D.people.map(function(e,i){return{i:i,id:e[0],n:e[1],s:e[2],L:!!e[3],g:e[4],f:e[5],m:e[6],by:e[7]||null,bx:!!e[8],o:e[9],sp:!!e[12],ns:e[14],ev:e[13]||[],dx:[]}});
 var DOCS=D.docs.map(function(d,k){(d[5]||[]).forEach(function(i){P[i]&&P[i].dx.push(k)});return{k:d[4],p:d[5]||[]}});
 var byId={};P.forEach(function(q){byId[q.id]=q});
@@ -44,7 +47,7 @@ function pscore(q){if(q.L)return null;
   return Math.min(1,s)}
 var INFO={};
 P.forEach(function(q){var sl=SL[q.i];if(!sl)return;var b=sl[0];sl.forEach(function(x){if(x.c>b.c)b=x});
-  INFO[q.id]={c:b.c,w:b.w,ps:pscore(q),nums:sl.map(function(x){return x.a}).sort(function(a,b){return a-b}),n:sl.length}});
+  INFO[q.id]={c:b.c,w:b.w,ps:pscore(q),au:AP[q.id]||null,nums:sl.map(function(x){return x.a}).sort(function(a,b){return a-b}),n:sl.length}});
 window.__gx={INFO:INFO,P:P,G:G};
 
 /* ---- text ---- */
@@ -58,6 +61,12 @@ var T={pt:{nav:"Gerações",h:"Gerações",intro:("Escolha uma geração para ve
   rel:"Confiabilidade",lineConf:"Confiança da linha",persConf:"Documentação da pessoa",slots:function(n){return"Aparece em "+n+" lugares da árvore (casamento entre parentes)"},
   note:"Estimativa a partir dos documentos anexados neste site; não é uma prova.",method:"Como as notas são calculadas",
   showTree:"Mostrar na árvore",colorBy:"Cor",colorPlace:"Local de nascimento",colorConf:"Confiança",
+  aud:"Auditoria do FamilySearch",audS:"aud.",thAud:"Auditoria",avgA:"nota média da auditoria",
+  audParts:function(d,c,l){return"Documentos "+d+"/4 · Coerência "+c+"/4 · Elo com os pais "+l+"/2"},
+  audLine:"Confiança da linha na auditoria",audProblems:"Problemas encontrados",audLeads:"Onde procurar",
+  audPartial:"Nota parcial: auditada apenas como parente de outra pessoa.",audWhen:function(d){return"Auditoria de "+d+", na árvore do FamilySearch."},
+  audLabels:{"Proven":"Comprovada","Probable (strong)":"Provável (forte)","Probable":"Provável","Hypothesis":"Hipótese","Weak":"Fraca"},
+  audNote:"<p><b>Auditoria do FamilySearch</b> é a nota de 0 a 10 calculada pelo family-search-audit na árvore do FamilySearch, não só com o que está anexado aqui: documentos (0–4), coerência de datas e relações (0–4) e prova do elo com os pais (0–2, cada pai ou mãe conferido nos nomes do registro). 9–10 Comprovada, 7–8,9 Provável (forte), 5–6,9 Provável, 3–4,9 Hipótese, abaixo de 3 Fraca. Os problemas e sugestões vêm em inglês, como a ferramenta os escreve.</p>",
   methodHTML:("<p><b>Confiança da linha</b> multiplica a força de cada elo pai/mãe → filho, de "+SX.root.name+" até a pessoa. Um elo vale <b>95%</b> quando um batismo, casamento, óbito ou outro registro está anexado ao filho e ao pai (ou mãe); <b>60%</b> quando o filho tem registros, mas nenhum anexado a esse pai ou mãe; <b>30%</b> quando só há árvores ou compilações, nenhum documento, ou a pessoa vem da árvore compartilhada do FamilySearch sem verificação. Elos que passam por pessoas vivas valem 100%. Quando alguém aparece em mais de um lugar, vale o melhor caminho.</p><p><b>Faixas:</b> Comprovada ≥ 80%, Provável 50–79%, Fraca 20–49%, Especulativa abaixo de 20%.</p><p><b>Documentação da pessoa</b> olha três fatos: batismo ou nascimento, casamento e óbito. Cada um vale ⅓ quando há um registro; quando só há uma árvore, vale um terço disso.</p><p><b>Limite:</b> um registro anexado a duas pessoas indica, mas não prova, que ele as nomeia como pai e filho. As notas são estimativas automáticas a partir do que está anexado aqui.</p>")},
  en:{nav:"Generations",h:"Generations",intro:("Pick a generation to see all of its ancestors side by side, in Ahnentafel order: father's side on the left, mother's on the right. Each person carries two scores: line confidence, meaning how well it is proven that they really are "+SX.root.name+"'s ancestor, and how well their own life is documented. Click anyone to open their profile."),
   gen:"Generation",genS:"G",found:function(a,b){return a+" of "+b+" "+(b===1?"slot":"slots")+" found"},avg:"average line confidence",avgP:"average documentation",
@@ -69,6 +78,12 @@ var T={pt:{nav:"Gerações",h:"Gerações",intro:("Escolha uma geração para ve
   rel:"Reliability",lineConf:"Line confidence",persConf:"Person documentation",slots:function(n){return"Appears in "+n+" places in the tree (cousin marriage)"},
   note:"Estimated from the documents attached on this site; not a proof.",method:"How the scores are worked out",
   showTree:"Show in tree",colorBy:"Colour",colorPlace:"Birthplace",colorConf:"Confidence",
+  aud:"FamilySearch audit",audS:"audit",thAud:"Audit",avgA:"average audit score",
+  audParts:function(d,c,l){return"Documents "+d+"/4 · Consistency "+c+"/4 · Parent link "+l+"/2"},
+  audLine:"Line confidence in the audit",audProblems:"Problems found",audLeads:"Where to look next",
+  audPartial:"Partial score: audited only as someone else's relative.",audWhen:function(d){return"Audit of "+d+", on the FamilySearch tree."},
+  audLabels:{},
+  audNote:"<p><b>FamilySearch audit</b> is the 0–10 score family-search-audit works out on the FamilySearch tree, not only from what is attached here: documents (0–4), consistency of dates and relationships (0–4) and proof of the parent link (0–2, each parent checked against the names in the record). 9–10 Proven, 7–8.9 Probable (strong), 5–6.9 Probable, 3–4.9 Hypothesis, below 3 Weak.</p>",
   methodHTML:("<p><b>Line confidence</b> multiplies the strength of every parent → child link from "+SX.root.name+" up to the person. A link counts <b>95%</b> when a baptism, marriage, death or other record is attached to both the child and that parent; <b>60%</b> when the child has records but none attached to that parent; <b>30%</b> when there are only trees or compilations, no documents, or the person comes from the shared FamilySearch tree unchecked. Links through living people count 100%. When someone fills more than one place, the best path counts.</p><p><b>Bands:</b> Proven ≥ 80%, Probable 50–79%, Weak 20–49%, Speculative below 20%.</p><p><b>Person documentation</b> looks at three facts: baptism or birth, marriage and death. Each is worth ⅓ when a record backs it, and a third of that when only a tree does.</p><p><b>Limit:</b> a record attached to two people suggests, but does not prove, that it names them as parent and child. The scores are automatic estimates from what is attached here.</p>")}};
 function t(){return pt()?T.pt:T.en}
 
@@ -78,6 +93,11 @@ function dates(q){if(q.L)return t().living(q.s);var d=null;q.ev.forEach(function
   var b=q.by?(q.bx?"c. ":"")+q.by:"?";return(q.by||d)?b+"–"+(d||"?"):""}
 function col(q){return q.o>=0?REG[q.o]:UNK}
 function bandName(c){return t().bands[band(c)]}
+function aband(s){return s>=9?0:s>=5?1:s>=3?2:3}
+function num(x){var v=Math.round(x*10)/10;return pt()?String(v).replace(".",","):String(v)}
+function aLabel(a){var L=t().audLabels;return L[a.label]||a.label}
+function aChip(a){return'<span class="gx-chip gx-au" style="background:'+BC[aband(a.score)]+'">'+num(a.score)+"/10 · "+esc(aLabel(a))+"</span>"}
+function safeUrl(u){return/^https:\/\/[^\s"'<>]+$/.test(u||"")?u:""}
 function chip(c){return'<span class="gx-chip" style="background:'+BC[band(c)]+'">'+pc(c)+" · "+esc(bandName(c))+"</span>"}
 function weakText(w){if(!w)return"";var x=t(),c=P[w.c],p=P[w.p];
   return esc(c.n)+" → "+(p.s==="F"?x.mother:x.father).toLowerCase()+" "+esc(p.n)+" ("+pc(w.v)+"): "+esc(x.K[w.k])}
@@ -100,10 +120,10 @@ root.innerHTML='<div class="section-head"><h2 id="gxH"></h2><p id="gxIntro"></p>
  '<details class="gx-method"><summary id="gxMethodS"></summary><div id="gxMethod"></div></details>';
 function $(id){return document.getElementById(id)}
 
-function genStats(g){var sl=G[g]||[],seen={},found=0,cs=[],ps=[],side=[0,0],tot=Math.pow(2,g-1);
-  sl.forEach(function(x){if(x.i<0)return;found++;if(g>1)side[x.a<3*Math.pow(2,g-2)?0:1]++;if(!seen[x.i]){seen[x.i]=1;var I=INFO[P[x.i].id];cs.push(I.c);if(I.ps!=null)ps.push(I.ps)}});
+function genStats(g){var sl=G[g]||[],seen={},found=0,cs=[],ps=[],as=[],side=[0,0],tot=Math.pow(2,g-1);
+  sl.forEach(function(x){if(x.i<0)return;found++;if(g>1)side[x.a<3*Math.pow(2,g-2)?0:1]++;if(!seen[x.i]){seen[x.i]=1;var I=INFO[P[x.i].id];cs.push(I.c);if(I.ps!=null)ps.push(I.ps);if(I.au)as.push(I.au.score)}});
   function avg(a){return a.length?a.reduce(function(s,v){return s+v},0)/a.length:null}
-  return{found:found,tot:tot,c:avg(cs),p:avg(ps),side:side}}
+  return{found:found,tot:tot,c:avg(cs),p:avg(ps),a:avg(as),side:side}}
 
 function renderGens(){var x=t(),h="";
   if(st.g<RG.a||st.g>RG.b)st.g=Math.min(Math.max(st.g,RG.a),RG.b);
@@ -118,18 +138,19 @@ function cardHTML(x,g){var X=t();
     return'<div class="gx-card gx-empty"><span class="gx-a">#'+x.a+'</span><span class="gx-n">'+esc(w)+" "+X.of+" "+esc(c.n)+'</span><span class="gx-m">'+esc(x.side?X.unknownF:X.unknown)+"</span></div>"}
   var q=P[x.i],I=INFO[q.id],pl=place(q),dt=dates(q);
   return'<button type="button" class="gx-card" data-id="'+esc(q.id)+'" style="--rc:'+col(q)+'"><span class="gx-a">#'+x.a+(I.n>1?'<span class="gx-x" title="'+esc(X.slots(I.n))+'">×'+I.n+"</span>":"")+'</span><span class="gx-n">'+esc(q.n)+'</span><span class="gx-m">'+esc(dt)+(pl?" · "+esc(pl):"")+'</span>'+
-    '<span class="gx-s"><i class="gx-dot" style="background:'+BC[band(I.c)]+'"></i>'+pc(I.c)+" "+X.line+(I.ps!=null?' <span class="gx-sep">·</span> '+pc(I.ps)+" "+X.doc:"")+"</span></button>"}
+    '<span class="gx-s"><i class="gx-dot" style="background:'+BC[band(I.c)]+'"></i>'+pc(I.c)+" "+X.line+(I.ps!=null?' <span class="gx-sep">·</span> '+pc(I.ps)+" "+X.doc:"")+
+    (I.au?' <span class="gx-sep">·</span> <b class="gx-aus" style="color:'+BC[aband(I.au.score)]+'">'+num(I.au.score)+"/10</b> "+X.audS:"")+"</span></button>"}
 
 function rowHTML(x){var X=t();
-  if(x.i<0){var c=P[x.child];return'<tr class="gx-erow"><td>'+x.a+'</td><td colspan="6">'+esc((x.side?X.mother:X.father)+" "+X.of+" "+c.n+": "+(x.side?X.unknownF:X.unknown))+"</td></tr>"}
+  if(x.i<0){var c=P[x.child];return'<tr class="gx-erow"><td>'+x.a+'</td><td colspan="'+(HASAU?7:6)+'">'+esc((x.side?X.mother:X.father)+" "+X.of+" "+c.n+": "+(x.side?X.unknownF:X.unknown))+"</td></tr>"}
   var q=P[x.i],I=INFO[q.id];
-  return'<tr class="gx-row" data-id="'+esc(q.id)+'" tabindex="0"><td>'+x.a+(I.n>1?' <span class="gx-x">×'+I.n+"</span>":"")+'</td><td class="gx-tn"><i class="gx-dot" style="background:'+col(q)+'"></i>'+esc(q.n)+"</td><td>"+esc(dates(q))+"</td><td>"+esc(place(q))+"</td><td>"+chip(I.c)+"</td><td>"+(I.ps!=null?pc(I.ps):"—")+'</td><td class="gx-wk">'+(I.w&&I.w.v<1?weakText(I.w):"—")+"</td></tr>"}
+  return'<tr class="gx-row" data-id="'+esc(q.id)+'" tabindex="0"><td>'+x.a+(I.n>1?' <span class="gx-x">×'+I.n+"</span>":"")+'</td><td class="gx-tn"><i class="gx-dot" style="background:'+col(q)+'"></i>'+esc(q.n)+"</td><td>"+esc(dates(q))+"</td><td>"+esc(place(q))+"</td><td>"+chip(I.c)+"</td><td>"+(I.ps!=null?pc(I.ps):"—")+"</td>"+(HASAU?"<td>"+(I.au?aChip(I.au):"—")+"</td>":"")+'<td class="gx-wk">'+(I.w&&I.w.v<1?weakText(I.w):"—")+"</td></tr>"}
 
 function renderBody(){var X=t(),g=st.g,sl=(G[g]||[]).slice().sort(function(a,b){return a.a-b.a}),s=genStats(g),h="";
   $("gxSum").innerHTML="<strong>"+X.gen+" "+g+"</strong> · "+X.found(s.found,s.tot)+" ("+pc(s.found/s.tot)+")"+
-    (s.c!=null?" · "+X.avg+" <strong>"+pc(s.c)+"</strong> ("+esc(bandName(s.c))+")":"")+(s.p!=null?" · "+X.avgP+" "+pc(s.p):"");
+    (s.c!=null?" · "+X.avg+" <strong>"+pc(s.c)+"</strong> ("+esc(bandName(s.c))+")":"")+(s.p!=null?" · "+X.avgP+" "+pc(s.p):"")+(s.a!=null?" · "+X.avgA+" "+num(s.a)+"/10":"");
   if(st.view==="table"){
-    h='<div class="gx-tw"><table class="gx-tbl"><thead><tr><th>'+X.thN+"</th><th>"+X.thName+"</th><th>"+X.thDates+"</th><th>"+X.thPlace+"</th><th>"+X.thLine+"</th><th>"+X.thPers+"</th><th>"+X.thWeak+"</th></tr></thead><tbody>"+sl.map(rowHTML).join("")+"</tbody></table></div>"}
+    h='<div class="gx-tw"><table class="gx-tbl"><thead><tr><th>'+X.thN+"</th><th>"+X.thName+"</th><th>"+X.thDates+"</th><th>"+X.thPlace+"</th><th>"+X.thLine+"</th><th>"+X.thPers+"</th>"+(HASAU?"<th>"+X.thAud+"</th>":"")+"<th>"+X.thWeak+"</th></tr></thead><tbody>"+sl.map(rowHTML).join("")+"</tbody></table></div>"}
   else if(g===1){h='<div class="gx-grid gx-one">'+sl.map(function(x){return cardHTML(x,g)}).join("")+"</div>"}
   else{var cut=3*Math.pow(2,g-2),L=sl.filter(function(x){return x.a<cut}),R=sl.filter(function(x){return x.a>=cut});
     h='<div class="gx-halves"><div class="gx-half"><h3><span>'+X.pat+"</span><span>"+s.side[0]+"/"+s.tot/2+'</span></h3><div class="gx-grid">'+L.map(function(x){return cardHTML(x,g)}).join("")+
@@ -139,7 +160,7 @@ function renderBody(){var X=t(),g=st.g,sl=(G[g]||[]).slice().sort(function(a,b){
 function legendHTML(){var X=t();return X.bands.map(function(b,k){return'<span><i class="gx-dot" style="background:'+BC[k]+'"></i>'+esc(b)+" "+["≥ 80%","50–79%","20–49%","< 20%"][k]+"</span>"}).join("")}
 
 function renderAll(){var X=t();
-  $("gxH").textContent=X.h;$("gxIntro").textContent=X.intro;$("gxNote").textContent=X.note;$("gxMethodS").textContent=X.method;$("gxMethod").innerHTML=X.methodHTML;
+  $("gxH").textContent=X.h;$("gxIntro").textContent=X.intro;$("gxNote").textContent=X.note;$("gxMethodS").textContent=X.method;$("gxMethod").innerHTML=X.methodHTML+(HASAU?X.audNote:"");
   $("gxLegend").innerHTML=legendHTML();
   var v=$("gxView");v.setAttribute("aria-label",X.viewAria);v.querySelectorAll("button").forEach(function(b){b.textContent=b.dataset.v==="grid"?X.grid:X.table;b.setAttribute("aria-checked",String(b.dataset.v===st.view))});
   var nav=$("gxNav");if(nav)nav.textContent=X.nav;
@@ -180,9 +201,16 @@ function decorate(){var body=document.getElementById("dBody");if(!body||body.que
   d.innerHTML="<h3>"+X.rel+'</h3><p class="gx-cbar"><span>'+X.lineConf+"</span>"+chip(I.c)+"</p>"+
     (I.ps!=null?'<p class="gx-cbar"><span>'+X.persConf+"</span><strong>"+pc(I.ps)+"</strong></p>":"")+
     (I.w&&I.w.v<1?'<p class="gx-cbar"><span>'+X.weak+": "+weakText(I.w)+"</span></p>":"")+
-    (I.n>1?'<p class="gx-cbar"><span>'+esc(X.slots(I.n))+"</span></p>":"")+
+    (I.n>1?'<p class="gx-cbar"><span>'+esc(X.slots(I.n))+"</span></p>":"")+auditHTML(I.au)+
     '<p class="gx-note">'+esc(X.note)+' <a href="#geracoes" data-gx-method="1">'+esc(X.method)+'</a></p><p><button type="button" class="btn" data-gx-tree="'+esc(q.id)+'">'+esc(X.showTree)+"</button></p>";
   var h3=body.querySelector("h3");body.insertBefore(d,h3&&h3.parentNode===body?h3:null)}
+function auditHTML(a){if(!a)return"";var X=t(),h='<div class="gx-aud"><h4>'+esc(X.aud)+"</h4>"+
+    '<p class="gx-cbar">'+aChip(a)+"</p>"+'<p class="gx-cbar"><span>'+esc(X.audParts(num(a.document),num(a.consistency),num(a.link)))+"</span></p>"+
+    (a.line!=null?'<p class="gx-cbar"><span>'+esc(X.audLine)+"</span>"+chip(a.line)+"</p>":"")+
+    (a.partial?'<p class="gx-note">'+esc(X.audPartial)+"</p>":"");
+  if(a.problems&&a.problems.length)h+="<h5>"+esc(X.audProblems)+'</h5><ul class="gx-aul">'+a.problems.map(function(p){return'<li class="gx-'+(p.severity==="error"?"err":"warn")+'">'+esc(p.message)+"</li>"}).join("")+"</ul>";
+  if(a.leads&&a.leads.length)h+="<h5>"+esc(X.audLeads)+'</h5><ul class="gx-aul">'+a.leads.map(function(l){var u=safeUrl(l.url);return"<li>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(l.title)+"</a>":esc(l.title))+"</li>"}).join("")+"</ul>";
+  return h+(AU&&AU.created?'<p class="gx-note">'+esc(X.audWhen(String(AU.created).slice(0,10)))+"</p>":"")+"</div>"}
 (function(){var body=document.getElementById("dBody");if(body)new MutationObserver(function(){decorate()}).observe(body,{childList:true})})();
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-gx-tree]");if(b){ev.preventDefault();showInTree(b.getAttribute("data-gx-tree"));return}
   var m=ev.target.closest&&ev.target.closest("[data-gx-method]");if(m){var dc=document.getElementById("dClose");if(dc)dc.click();var det=root.querySelector(".gx-method");if(det)det.open=true}});

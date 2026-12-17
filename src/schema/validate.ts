@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { parsePalette } from "../worker/site.ts";
-import { BoundsSchema, DataSchema, GeoSchema, SiteSchema, VarsSchema, type DataJson, type SiteJson } from "./schemas.ts";
+import { AuditSchema, BoundsSchema, DataSchema, GeoSchema, SiteSchema, VarsSchema, type DataJson, type SiteJson } from "./schemas.ts";
 
 export interface Issue {
   level: "error" | "warning";
@@ -18,6 +18,8 @@ export interface SiteFiles {
   bounds: string;
   site: string;
   vars: Record<string, string>;
+  /** Optional: the family-search-audit export (KV key `audit`). */
+  audit?: string;
 }
 
 /** Plausible ages: below or above these, a warning (a parent born after the child is an error). */
@@ -61,6 +63,18 @@ export function validateSite(files: SiteFiles, now = new Date()): Issue[] {
     }
   if (data) checkData(data, issues, now.getFullYear(), palette);
   if (site) checkSite(site, issues, palette, data);
+  if (files.audit !== undefined) {
+    const audit = check("audit", AuditSchema, parseJson("audit", files.audit, issues), issues);
+    if (audit && data) {
+      const people = new Set(data.people.map((p) => p[0]));
+      const ids = Object.keys(audit.people);
+      const unknown = ids.filter((id) => !people.has(id)).length;
+      if (unknown) issues.push({ level: "warning", where: "audit.people", message: `${unknown} of ${ids.length} audited people are not in data: they will not show` });
+      for (const [id, p] of Object.entries(audit.people))
+        if (p.score > p.document + p.consistency + p.link + 1e-9)
+          issues.push({ level: "error", where: `audit.people.${id}`, message: "score is above the sum of its parts" });
+    }
+  }
   return issues;
 }
 

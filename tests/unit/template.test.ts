@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import template from "virtual:page-template";
 import { assembleTemplate } from "../../src/build/assemble.ts";
 
-const KNOWN = ["title", "description", "rootName", "rootFullName", "siteCss", "data", "geo", "bounds", "site"];
+const KNOWN = ["title", "description", "rootName", "rootFullName", "siteCss", "data", "geo", "bounds", "site", "audit"];
 
 describe("page template", () => {
   it("is what the build plugin serves", () => expect(assembleTemplate("src/page")).toBe(template));
@@ -11,7 +11,7 @@ describe("page template", () => {
   it("only uses slots the Worker knows", () => {
     const slots = [...template.matchAll(/\{\{slot:(\w+)\}\}/g)].map((m) => m[1]);
     for (const s of slots) expect(KNOWN).toContain(s);
-    for (const s of ["title", "description", "siteCss", "data", "geo", "bounds", "site"]) expect(slots).toContain(s);
+    for (const s of ["title", "description", "siteCss", "data", "geo", "bounds", "site", "audit"]) expect(slots).toContain(s);
   });
   it("puts the site config before the scripts that read it", () => {
     const site = template.indexOf('id="site"');
