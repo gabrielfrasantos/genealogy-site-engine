@@ -13,7 +13,7 @@
  */
 import * as acorn from "acorn";
 import * as walk from "acorn-walk";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
 
@@ -34,6 +34,7 @@ const ROOT_FULL = arg("--root-full");
 if (!ROOT_NAME || !ROOT_FULL) throw new Error("--root-name and --root-full are required");
 const PARTS = join("_source", SITE, "parts");
 const OUT_KV = join("_source", SITE, "kv");
+const WRITE_TEMPLATE = process.argv.includes("--write-template");
 
 /** Keys of the app's PT/EN tables whose text differs between sites (found by diffing both live sites). */
 export const SITE_TEXT_KEYS = [
@@ -121,10 +122,13 @@ function placeholders<T>(v: T): T {
 }
 
 const read = (f: string) => readFileSync(join(PARTS, f), "utf8");
+const has = (f: string) => existsSync(join(PARTS, f));
+/** A region palette: hex colours starting with the CSS --r0, --r1, ... (older pages add colours only in JS). */
 const isHexList = (n: Node, palette: string[]) =>
   n.type === "ArrayExpression" &&
-  n.elements.length === palette.length &&
-  n.elements.every((e: Node, i: number) => e?.type === "Literal" && String(e.value).toLowerCase() === palette[i]);
+  n.elements.length >= palette.length &&
+  n.elements.every((e: Node) => e?.type === "Literal" && /^#[0-9a-f]{6}$/i.test(String(e.value))) &&
+  palette.every((c, i) => String(n.elements[i].value).toLowerCase() === c);
 
 // ---------------------------------------------------------------------------------------------
 const site: Record<string, any> = { text: { pt: {}, en: {} }, map: {}, eras: [], defaultEra: "", notable: {}, slv: {} };
@@ -132,8 +136,9 @@ const out: Record<string, string> = {};
 
 // Palette: the region colours, as the CSS declares them (--r0, --r1, ...).
 const baseCss = read("css/style.css");
-const palette = [...baseCss.matchAll(/--r(\d):(#[0-9a-fA-F]{6})/g)].map((m) => m[2].toLowerCase());
-if (palette.length < 2) fail("palette not found in CSS");
+const cssPalette = [...baseCss.matchAll(/--r(\d):(#[0-9a-fA-F]{6})/g)].map((m) => m[2].toLowerCase());
+if (cssPalette.length < 2) fail("palette not found in CSS");
+let palette = cssPalette;
 
 // ---- app.js ----------------------------------------------------------------------------------
 {
@@ -194,7 +199,8 @@ if (palette.length < 2) fail("palette not found in CSS");
   let found = { palette: 0, hide: 0, states: 0, bounds: 0, labels: 0, eras: 0, defaultEra: 0 };
   walk.full(ast, (n: Node) => {
     // Region colours.
-    if (isHexList(n, palette)) {
+    if (isHexList(n, cssPalette)) {
+      palette = n.elements.map((e: Node) => String(e.value).toLowerCase());
       edits.push({ start: n.start, end: n.end, text: "SX.map.palette" });
       found.palette++;
     }
@@ -303,6 +309,11 @@ if (palette.length < 2) fail("palette not found in CSS");
       }
     },
   });
+  // Older pages draw every world-atlas country (no local geometry replaces any).
+  if (found.hide === 0) {
+    site.map.hideCountries = [];
+    found.hide = 1;
+  }
   for (const [k, v] of Object.entries(found)) if (v !== 1) fail(`app.js: expected one ${k}, found ${v}`);
   edits.push(...nameEdits(src, ast, edits));
   out["js/script-2.js"] = applyEdits(src, edits);
@@ -310,6 +321,7 @@ if (palette.length < 2) fail("palette not found in CSS");
 
 // ---- explorer.js (xp) and generations.js (gx) ------------------------------------------------
 for (const file of ["js/xp-js.js", "js/gx-js.js"]) {
+  if (!has(file)) continue;
   const src = read(file);
   const ast = parse(src);
   const edits: Edit[] = [prelude(ast, 'var SX=JSON.parse(document.getElementById("site").textContent);')];
@@ -350,6 +362,7 @@ for (const [file, varName, key] of [
   ["js/script-3.js", "NOTABLE", "notable"],
   ["js/script-4.js", "SLV", "slv"],
 ] as const) {
+  if (!has(file)) continue;
   const src = read(file);
   const ast = parse(src);
   let edit: Edit | undefined;
@@ -364,7 +377,7 @@ for (const [file, varName, key] of [
   out[file] = applyEdits(src, [edit ?? fail(`${file}: ${varName} not found`)]);
 }
 
-for (const f of ["js/script.js", "css/style.css", "css/xp-css.css", "css/gx-css.css", "css/xpPatch2.css", "css/style-2.css"]) out[f] = read(f);
+for (const f of ["js/script.js", "css/style.css", "css/xp-css.css", "css/gx-css.css", "css/xpPatch2.css", "css/style-2.css"]) if (has(f)) out[f] = read(f);
 
 // ---- template.html ---------------------------------------------------------------------------
 const manifest = JSON.parse(read("manifest.json")) as { kind: string; id?: string; file: string }[];
@@ -377,7 +390,7 @@ for (const seg of manifest) {
     continue;
   }
   if (seg.kind !== "markup") {
-    template += `{{include:${FILES[seg.file] ?? fail(`no template name for ${seg.file}`)}}}`;
+    template += `{{include:${FILES[seg.file] ?? seg.file}}}`;
     continue;
   }
   text = text.replace(/<title>([^<]*)<\/title>/, (_, t) => {
@@ -403,7 +416,7 @@ function manifestNext(m: typeof manifest, id: string) {
 function decodeAttr(s: string) {
   return s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
-if (!template.includes("{{slot:site}}") || !template.includes("{{slot:siteCss}}")) fail("site slots not placed");
+if (WRITE_TEMPLATE && (!template.includes("{{slot:site}}") || !template.includes("{{slot:siteCss}}"))) fail("site slots not placed");
 vars.PALETTE = JSON.stringify(palette);
 
 // ---- write -----------------------------------------------------------------------------------
@@ -411,10 +424,28 @@ vars.PALETTE = JSON.stringify(palette);
 const kvSite = { ...site, text: placeholders(site.text) };
 mkdirSync(OUT_KV, { recursive: true });
 writeFileSync(join(OUT_KV, "site.json"), JSON.stringify(kvSite, null, 1) + "\n");
-for (const id of ["data", "geo", "bounds"]) writeFileSync(join(OUT_KV, `${id}.json`), read(`data/${id}.json`));
+for (const id of ["geo", "bounds"]) writeFileSync(join(OUT_KV, `${id}.json`), read(`data/${id}.json`));
+writeFileSync(join(OUT_KV, "data.json"), migrateData(read("data/data.json")));
+
+/**
+ * Data written for an older page: people rows had 14 fields; the engine reads a 15th,
+ * `ns` (source count on the shared FamilySearch tree, null when the line was researched here).
+ * Current data is returned byte for byte.
+ */
+export function migrateData(text: string): string {
+  const d = JSON.parse(text) as { people: unknown[][] };
+  const lens = new Set(d.people.map((p) => p.length));
+  if (lens.size === 1 && lens.has(15)) return text;
+  if (lens.size !== 1 || !lens.has(14)) fail(`unexpected people row lengths: ${[...lens]}`);
+  d.people = d.people.map((p) => [...p, null]);
+  return JSON.stringify(d);
+}
 writeFileSync(join("_source", SITE, "vars.json"), JSON.stringify(vars, null, 2) + "\n");
 
-if (process.argv.includes("--write-template")) {
+if (WRITE_TEMPLATE) {
+  // src/page has been edited by hand since (e.g. any number of regions in explorer.js): never overwrite it.
+  if (existsSync("src/page/template.html") && !process.argv.includes("--force"))
+    fail("src/page already exists and has moved on from this migration; pass --force only to start over");
   const write = (f: string, t: string) => {
     mkdirSync(dirname(f), { recursive: true });
     writeFileSync(f, t);
