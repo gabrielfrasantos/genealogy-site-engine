@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { generationCounts, generationOf, relationLabel } from "../../src/lib/generations.ts";
+import { generationCounts, generationOf, relationLabel, slotCounts } from "../../src/lib/generations.ts";
 import { family, site } from "./fixture.ts";
+import type { Family } from "../../src/lib/data.ts";
 
 const relPt = { root: "Ponto de partida", wife: "Esposa", pat: " (lado paterno)", mat: " (lado materno)" };
 const relEn = { root: "Start", wife: "Wife", pat: " (father's side)", mat: " (mother's side)" };
@@ -59,5 +60,30 @@ describe("generations", () => {
   });
   it("matches the generation stored in the data", () => {
     for (const x of Object.values(family().people)) if (!x.spouseOf) expect(x.g).toBe(generationOf(x.path));
+  });
+});
+
+describe("slotCounts", () => {
+  it("counts a collapsed ancestor once per slot it fills", () => {
+    const people = {
+      R: { id: "R", f: "F", m: "M" },
+      F: { id: "F", f: "A", m: "B" },
+      M: { id: "M", f: "A", m: "C" },
+      A: { id: "A", f: null, m: null },
+      B: { id: "B", f: null, m: null },
+      C: { id: "C", f: null, m: null },
+    } as unknown as Family["people"];
+    expect(slotCounts({ root: "R", people })).toEqual([
+      { gen: 1, found: 1, slots: 1 },
+      { gen: 2, found: 2, slots: 2 },
+      { gen: 3, found: 4, slots: 4 },
+    ]);
+  });
+
+  it("on the fixture, fills more slots than distinct ancestors (cousin marriage)", () => {
+    const fam = family();
+    const slots = slotCounts(fam).reduce((s, x) => s + x.found, 0);
+    const distinct = generationCounts(Object.values(fam.people)).reduce((s, x) => s + x.found, 0);
+    expect(slots).toBeGreaterThan(distinct);
   });
 });

@@ -9,7 +9,21 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "node scripts/local-seed.ts fixtures/demo-family && vite dev",
+    "dev:site": "node scripts/local-seed.ts",
+    "build": "vite build",
+    "typecheck": "tsc -p . && tsc -p tests",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test --project=e2e",
+    "test:visual:update": "playwright test --project=e2e visual --update-snapshots",
+    "test:parity": "playwright test --project=parity",
+    "e2e:server": "node scripts/local-seed.ts fixtures/demo-family && vite build && vite preview --port 8788 --strictPort",
+    "validate": "node scripts/validate.ts",
+    "fixture": "node scripts/fixture/make-demo-family.ts && node scripts/validate.ts fixtures/demo-family",
+    "check:real-data": "node scripts/check-real-data.ts --all",
+    "check": "npm run typecheck && npm test && npm run validate -- fixtures/demo-family && npm run check:real-data"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.2",

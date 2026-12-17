@@ -11,6 +11,16 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { trace: "off", locale: "pt-BR", timezoneId: "America/Sao_Paulo" },
+  webServer: process.env.PARITY_URL
+    ? undefined
+    : {
+        command: "npm run e2e:server",
+        url: `http://localhost:${PORT}/`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+        stdout: "ignore",
+        stderr: "pipe",
+      },
   projects: [
     {
       // Real data. Snapshots live outside git, in baseline-live/.

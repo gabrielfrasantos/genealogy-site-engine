@@ -1,4 +1,4 @@
-import type { Person } from "./data.ts";
+import type { Family, Person } from "./data.ts";
 
 /** Generation of an ancestor from its path (root = 1, parents = 2, ...). */
 export const generationOf = (path: string) => path.length + 1;
@@ -43,4 +43,23 @@ export function generationCounts(people: Pick<Person, "path" | "spouseOf">[]): {
     found.set(g, (found.get(g) ?? 0) + 1);
   }
   return [...found.keys()].sort((a, b) => a - b).map((gen) => ({ gen, found: found.get(gen)!, slots: 2 ** (gen - 1) }));
+}
+
+/**
+ * Pedigree slots filled per generation, walking father/mother links from the root.
+ * Unlike generationCounts, an ancestor reached by two lines (pedigree collapse) fills two slots,
+ * which is what the generations panel shows as "found/total".
+ */
+export function slotCounts(f: Pick<Family, "root" | "people">): { gen: number; found: number; slots: number }[] {
+  const found: number[] = [];
+  const walk = (id: string | null, gen: number, seen: Set<string>) => {
+    const p = id ? f.people[id] : undefined;
+    if (!p || seen.has(p.id)) return;
+    found[gen] = (found[gen] ?? 0) + 1;
+    const next = new Set(seen).add(p.id);
+    walk(p.f, gen + 1, next);
+    walk(p.m, gen + 1, next);
+  };
+  walk(f.root, 1, new Set());
+  return found.flatMap((n, gen) => (n ? [{ gen, found: n, slots: 2 ** (gen - 1) }] : []));
 }

@@ -1,0 +1,99 @@
+/** The page works on the fictional fixture family: every section, both languages, the main interactions. */
+import { expect, test } from "@playwright/test";
+import { expectNoErrors, open, text } from "./helpers.ts";
+
+test.describe("desktop", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("loads without errors, with every section", async ({ page }) => {
+    const errors = await open(page);
+    await expect(page).toHaveTitle("Genealogia da família Ventura");
+    for (const id of ["explorer", "geracoes", "atlas-section", "epocas", "documents"]) await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator("#lede")).toContainText("Clara Ventura");
+    await expect(page.locator("#atlas .leaflet-pane")).not.toHaveCount(0);
+    await expectNoErrors(errors);
+  });
+
+  test("switches between Portuguese and English", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#docH")).toHaveText("Documentos");
+    await page.locator('.lang button[data-lang="en"]').click();
+    await expect(page.locator("#docH")).toHaveText("Documents");
+    await expect(page).toHaveTitle("Ventura family genealogy");
+    await expect(page.locator("html")).toHaveAttribute("lang", /^en/);
+    await page.locator('.lang button[data-lang="pt"]').click();
+    await expect(page.locator("#docH")).toHaveText("Documentos");
+  });
+
+  test("searches and filters documents", async ({ page }) => {
+    await open(page);
+    const all = await text(page, "#docStatus");
+    await page.locator("#q").fill("inventario");
+    await expect(page.locator("#doclist .doc")).toHaveCount(1);
+    await expect(page.locator("#doclist")).toContainText("Inventário de Inácio Arantes, 1931");
+    await page.locator("#q").fill("zzzz");
+    await expect(page.locator("#doclist .empty")).toBeVisible();
+    await page.locator("#q").fill("");
+    await expect(page.locator("#docStatus")).toHaveText(all);
+    await page.locator('#kinds button[data-k="probate"]').click();
+    for (const k of await page.locator("#doclist .doc .k").allInnerTexts()) expect(k).toBe("Inventários e testamentos");
+  });
+
+  test("opens a person from a document, and closes with Escape", async ({ page }) => {
+    await open(page);
+    await page.locator("#q").fill("inventario");
+    await page.locator("#doclist .chip").first().click();
+    const drawer = page.locator("#drawer");
+    await expect(drawer).toHaveClass(/open/);
+    await expect(page.locator("#dBody")).toContainText("Inácio Arantes");
+    await page.keyboard.press("Escape");
+    await expect(drawer).not.toHaveClass(/open/);
+  });
+
+  test("shows each era", async ({ page }) => {
+    await open(page);
+    const bars = page.locator("#eraStrip [data-era]");
+    await expect(bars).toHaveCount(4);
+    await expect(page.locator('#eraStrip [data-era="minas"]')).toHaveAttribute("aria-pressed", "true");
+    await page.locator('#eraStrip [data-era="ilhas"]').click();
+    await expect(page.locator("#eraBody h3").first()).toHaveText("Açores e Madeira");
+    await expect(page.locator("#eraBody")).toContainText("um trecho fictício sobre as ilhas");
+    await page.locator('#eraStrip [data-era="oeste"]').click();
+    await expect(page.locator("#eraBody")).toContainText("sem pesquisa");
+  });
+
+  test("changes the map layer", async ({ page }) => {
+    await open(page);
+    const layers = page.locator("#layers [role=radio], #layers button");
+    const seen = new Set<string>();
+    for (const l of await layers.all()) {
+      await l.click();
+      seen.add(await text(page, "#count"));
+    }
+    expect(seen.size).toBeGreaterThan(2);
+  });
+
+  test("marks notable people and people who enslaved others", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#explorer .xc-star")).not.toHaveCount(0);
+    await page.locator('#eraStrip [data-era="minas"]').click();
+    await page.waitForTimeout(1_700);
+    await expect(page.locator("text=⛓").first()).toBeVisible();
+  });
+
+  test("shows generation counts", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#geracoes")).toContainText("G4");
+  });
+});
+
+test.describe("mobile", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("the language buttons can be tapped", async ({ page }) => {
+    const errors = await open(page);
+    await page.locator('.lang button[data-lang="en"]').tap();
+    await expect(page.locator("#docH")).toHaveText("Documents");
+    await expectNoErrors(errors);
+  });
+});
