@@ -10,6 +10,7 @@ node_modules/
 dist/
 .wrangler/
 test-results/
+.visual-local/
 playwright-report/
 coverage/
 _work/

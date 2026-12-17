@@ -17,7 +17,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=e2e",
-    "test:visual:update": "playwright test --project=e2e visual --update-snapshots",
     "test:parity": "playwright test --project=parity",
     "e2e:server": "node scripts/local-seed.ts fixtures/demo-family && vite build && vite preview --port 8788 --strictPort",
     "validate": "node scripts/validate.ts",
@@ -29,7 +28,9 @@
     "site:download": "npm run site -- download",
     "site:upload": "npm run site -- upload",
     "site:vars": "npm run site -- vars",
-    "deploy": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 node scripts/deploy.ts"
+    "deploy": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 node scripts/deploy.ts",
+    "test:visual:baseline": "playwright test --project=e2e visual --update-snapshots",
+    "test:visual": "playwright test --project=e2e visual"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.2",

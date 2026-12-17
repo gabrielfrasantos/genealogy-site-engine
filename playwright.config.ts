@@ -33,7 +33,10 @@ export default defineConfig({
       name: "e2e",
       testMatch: "e2e/**/*.spec.ts",
       use: { baseURL: `http://localhost:${PORT}/` },
-      snapshotPathTemplate: "tests/e2e/__screenshots__/{arg}{ext}",
+      // Committed snapshots are rendered in the CI container (mcr.microsoft.com/playwright, see ci.yml);
+      // other machines render fonts slightly differently, so locally they compare against a
+      // git-ignored baseline taken before the change (npm run test:visual:baseline).
+      snapshotPathTemplate: process.env.VISUAL_SNAPSHOTS === "committed" ? "tests/e2e/__screenshots__/{arg}{ext}" : ".visual-local/{arg}{ext}",
     },
   ],
 });

@@ -52,6 +52,8 @@ jobs:
       - run: npm ci
       - name: Playwright (smoke, logic, visual)
         run: npx playwright test --project=e2e ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+        env:
+          VISUAL_SNAPSHOTS: committed
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -45,6 +45,7 @@ Texts in `site.text` may use `{root}` / `{rootFull}`; the Worker fills them from
 ```bash
 npm run check                     # typecheck + unit + fixture validation + real-data scan (run before every commit)
 npm run test:e2e                  # Playwright on the fixture (builds and serves it itself)
+npm run test:visual:baseline      # local visual baseline before a page change (CI compares to committed snapshots)
 npm run dev                       # fixture family at the Vite dev server
 node scripts/local-seed.ts _sites/genealogia && npx vite dev   # a real site, locally only
 npm run validate -- _sites/genealogia
