@@ -64,6 +64,7 @@ Envs (wrangler.jsonc): `genealogia`, `genealogia-preview`, `frahiabergamasco`, `
 - `@cloudflare/vite-plugin` is pinned to 1.x (2.x needs a different config format).
 - Node runs the `.ts` scripts directly (type stripping): relative imports need the `.ts` extension.
 - `NODE_USE_ENV_PROXY=1` is needed for `fetch` behind the cloud session proxy (the npm scripts set it).
+- The Cloudflare token in cloud sessions can write KV but not Worker scripts (403 "No access" on deploy/delete). Deploy through the GitHub "Deploy" workflow, or add Workers Scripts: Edit to the token.
 - Live production pages cache for 300 s at the edge and 60 s per isolate.
 
 ## Skills

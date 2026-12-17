@@ -28,7 +28,7 @@
       "preview_urls": false,
       // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
       "vars": {},
-      "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-genealogia" }]
+      "kv_namespaces": [{ "binding": "SITE_KV", "id": "291adb62312446eea121a0ddf604b8a0" }]
     },
     "genealogia-preview": {
       "name": "genealogia-preview",
@@ -36,7 +36,7 @@
       "preview_urls": false,
       // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
       "vars": {},
-      "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-genealogia-preview" }]
+      "kv_namespaces": [{ "binding": "SITE_KV", "id": "8c0200d7927346898c37c84e731b3d78" }]
     },
     // gfdossantos.com/frahiabergamasco, reached through the service binding FRAHIA.
     "frahiabergamasco": {
@@ -45,7 +45,7 @@
       "preview_urls": false,
       // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
       "vars": {},
-      "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-frahiabergamasco" }]
+      "kv_namespaces": [{ "binding": "SITE_KV", "id": "dbe90d2280c7410eaeaacf7984392cda" }]
     },
     "frahiabergamasco-preview": {
       "name": "genealogia-frahiabergamasco-preview",
@@ -53,7 +53,7 @@
       "preview_urls": false,
       // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
       "vars": {},
-      "kv_namespaces": [{ "binding": "SITE_KV", "id": "TODO-frahiabergamasco-preview" }]
+      "kv_namespaces": [{ "binding": "SITE_KV", "id": "5bdb815003d24cc59287eaac3d9efdde" }]
     }
   }
 }
