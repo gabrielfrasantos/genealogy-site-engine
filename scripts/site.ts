@@ -70,6 +70,10 @@ async function status(e: ReturnType<typeof envOf>) {
   const account = await accountId();
   console.log(`${e.name}: Worker ${e.worker}${e.production ? " (PRODUCTION)" : ""}`);
   const b = await workerBindings(account, e.worker);
+  if (b && e.preview) {
+    const { subdomain } = await cfJson<{ subdomain: string }>(`/accounts/${account}/workers/subdomain`);
+    console.log(`  URL: https://${e.worker}.${subdomain}.workers.dev/`);
+  }
   if (!b) console.log("  Worker: not deployed");
   else {
     const kvb = b.find((x) => x.type === "kv_namespace" && x.name === "SITE_KV");
