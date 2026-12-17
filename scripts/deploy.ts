@@ -43,6 +43,14 @@ async function preflight() {
   );
   const missing = KV_KEYS.filter((k) => !keys.has(k));
   if (missing.length) fail(`KV of ${envName} lacks ${missing.join(", ")}: node scripts/site.ts upload ${envName} --apply`);
+  // Listed is not yet readable: a "not found" read in the last minute stays cached for up to 60 s.
+  for (const k of KV_KEYS) {
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${env.kv}/values/${k}`, {
+      method: "GET",
+      headers: process.env.CLOUDFLARE_API_TOKEN ? { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } : {},
+    });
+    if (res.status === 404) fail(`kv ${k} is listed but not readable yet (KV caches misses up to 60 s): wait a minute and retry`);
+  }
   try {
     const { bindings } = await cfJson<{ bindings: { type: string; name: string }[] }>(`/accounts/${account}/workers/scripts/${env.worker}/settings`);
     const set = new Set(bindings.filter((b) => b.type === "plain_text").map((b) => b.name));

@@ -44,6 +44,15 @@ function needKv(e: ReturnType<typeof envOf>) {
   return e.kv;
 }
 
+/** Key names via the list endpoint, which is not cached. */
+async function listKv(account: string, ns: string): Promise<Set<string>> {
+  return new Set((await cfJson<{ name: string }[]>(`/accounts/${account}/storage/kv/namespaces/${ns}/keys?limit=1000`)).map((k) => k.name));
+}
+
+/**
+ * Read a value. Only call it for keys that exist (see listKv): KV caches a "not found" answer for
+ * up to 60 s, so reading a key just before creating it keeps the site on its 503 page for a minute.
+ */
 async function readKv(account: string, ns: string, key: string): Promise<string | null> {
   try {
     return await (await cf(`/accounts/${account}/storage/kv/namespaces/${ns}/values/${key}`)).text();
@@ -82,8 +91,9 @@ async function status(e: ReturnType<typeof envOf>) {
     for (const v of VAR_NAMES) console.log(`  var ${v}: ${v in vars ? `set (${vars[v].length} chars)` : "MISSING"}`);
   }
   if (e.kv.startsWith("TODO")) return console.log("  KV namespace: not created");
+  const present = await listKv(account, e.kv);
   for (const k of KV_KEYS) {
-    const v = await readKv(account, e.kv, k);
+    const v = present.has(k) ? await readKv(account, e.kv, k) : null;
     console.log(`  kv ${k}: ${v == null ? "MISSING" : `${kb(v)} ${hash(v)}`}`);
   }
 }
@@ -121,9 +131,10 @@ async function upload(e: ReturnType<typeof envOf>, dir: string) {
   const account = await accountId();
   const ns = needKv(e);
   const put: { key: string; value: string }[] = [];
+  const present = await listKv(account, ns);
   for (const k of KV_KEYS) {
     const local = readFileSync(join(dir, `${k}.json`), "utf8");
-    const remote = await readKv(account, ns, k);
+    const remote = present.has(k) ? await readKv(account, ns, k) : null;
     const same = remote === local;
     console.log(`  ${k}: ${kb(local)} ${hash(local)}  ${remote == null ? "new" : same ? "unchanged" : `changed (was ${hash(remote)})`}`);
     if (!same) put.push({ key: k, value: local });
