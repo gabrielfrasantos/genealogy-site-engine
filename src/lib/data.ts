@@ -41,6 +41,8 @@ export interface RawData {
   docs: DocRow[];
   pts: PointRow[];
   cross: CrossRow[];
+  /** Optional portraits: person id -> image data URL. */
+  photos?: Record<string, string>;
 }
 
 export const EVENT_CODES = {

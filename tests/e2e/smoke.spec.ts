@@ -132,6 +132,20 @@ test.describe("desktop", () => {
     await expectNoErrors(errors);
   });
 
+  test("shows portraits in the tree nodes and the profile panel", async ({ page }) => {
+    const errors = await open(page);
+    const ids = Object.keys(fixtureData.photos);
+    const indexOf = (id: string) => fixtureData.people.findIndex((p: unknown[]) => p[0] === id);
+    await expect(page.locator("#explorer .xc-ph")).toHaveCount(ids.length);
+    await expect(page.locator(`#explorer .xn[data-i="${indexOf(ids[0])}"] .xc-ph`)).toHaveAttribute("href", fixtureData.photos[ids[0]]);
+    await page.locator(`#explorer .xn[data-i="${indexOf(ids[0])}"]`).click();
+    await expect(page.locator("#xpPanel .xp-portrait img")).toHaveAttribute("src", fixtureData.photos[ids[0]]);
+    await page.locator(`#explorer .xn[data-i="${indexOf(fixtureData.people[0][0])}"]`).click();
+    await expect(page.locator("#xpPanel .xp-portrait img")).toHaveCount(0);
+    await expect(page.locator("#xpPanel .xp-portrait svg")).toHaveCount(1);
+    await expectNoErrors(errors);
+  });
+
   test("shows generation counts", async ({ page }) => {
     await open(page);
     await expect(page.locator("#geracoes")).toContainText("G4");

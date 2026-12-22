@@ -152,7 +152,12 @@ people.forEach((p, i) => {
 docs.push(["Inventário de Inácio Arantes, 1931", "https://example.org/demo/inventario", 1, -1, "p", [at("FMFF"), at("FMFM"), at("FMF"), at("MMM")]]);
 docs.push(["Lista de passageiros do vapor Esperança, 1912", "", 3, 2, "g", [at("FFF")]]);
 
-const data: RawData = { root: 0, arch: ARCH, coll: COLL, places: PLACES, people, docs, pts, cross };
+// Two drawn, abstract portraits (no real faces) so the tests cover nodes and panels with a photo.
+const PORTRAIT_A = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEsAAABcCAIAAACp/9+eAAABYElEQVR42u3aPRIBQRCG4fWV27mDSAkdQeAIQiUSyt3BCZzHBVhjpnt0j3dCSu/36N4fuxaP+3UaemkafSFEiBAhQoQIESJEGGEt+2zmcjy/fH2923hveuH96+mdrZvTUVhi6+BUEF7dR34mrM7qgVQcnhNSoXgeSEXjmZdSwEy2BblqQ+h6KjMpSw8R+o2oVXF6iBAhQoQIuwhd7yO1F6eHCF0H1aQsPUToN6hWBRUwk20pBfzibcdB0Q6A5tOuUEd5j7OO4lxtOZ1UeULKU+6Std3fZt49HVYphfOqnlpjYR3MlWomtLKZOxWWZ1W2tYdONsNmKj6vcUOKz2vcXM2UdrY1Tqxy8SoCKBevIgb3aeI18Nswysj7KpKS8sqDsR8GbmBhPKXmlYT87ylN0cCPUTnSDCxMNKLzgZnSUYXpRnQmNlOKMKUw6U74LjxTihAhQoRTln8q0EOECBEOvZ43zpnLauliwQAAAABJRU5ErkJggg==";
+const PORTRAIT_B = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEsAAABcCAIAAACp/9+eAAABYElEQVR42u3azREBQRCG4fWViIQjAKUE4SAIpQQgFidHJ8FIgDVmukf3eOdI6f0e3ftj1+J6f0xDL02jL4QIESJEiBAhQoQII6xln83cTvuXr6+2B+9NL7x/Pb2zdXM6CktsHZwKwqv7yM+E1Vk9kIrDc0IqFM8DqWg881IKmMm2IFdtCF1PZSZl6SFCvxG1Kk4PESJEiBBhF6HrfaT24vQQoeugmpSlhwj9BtWqoAJmsi2lgF+87Tgo2gHQfNoV6ijvcdZRnKstp5MqT0h5yl2yLpvdzLvr8zGlcF7VU2ssrIO5Us2EVjZzp8LyrMq29tDJZthMxec1bkjxeY2bq5nSzrbGiVUuXkUA5eJVxOA+TbwGfhtGGXlfRVJSXnkw9sPADSyMp9S8kpD/PaUpGvgxKkeagYWJRnQ+MFM6qjDdiM7EZkoRphQm3QnfhWdKESJEiHDK8k8FeogQIcKh1xMC2ZhPtElSBAAAAABJRU5ErkJggg==";
+const photos: Record<string, string> = { [ids[at("FF")]]: PORTRAIT_A, [ids[at("MM")]]: PORTRAIT_B };
+
+const data: RawData = { root: 0, arch: ARCH, coll: COLL, places: PLACES, people, docs, pts, cross, photos };
 
 // --- map geometry (coarse, fictional precision) ---
 const poly = (c: string, ring: [number, number][]) => ({ type: "Feature", properties: { c }, geometry: { type: "Polygon", coordinates: [ring] } });

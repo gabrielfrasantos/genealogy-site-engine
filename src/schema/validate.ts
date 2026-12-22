@@ -96,6 +96,13 @@ function checkData(d: DataJson, issues: Issue[], thisYear: number, palette?: str
     ids.set(p[0], i);
   });
 
+  for (const [id, url] of Object.entries(d.photos ?? {})) {
+    const i = ids.get(id);
+    if (i === undefined) warn(`data.photos.${id}`, "no person with this id: the photo will not show");
+    else if (P[i][3]) warn(`data.photos.${id}`, "this person is marked living: the photo will be public");
+    if (url.length > 60_000) warn(`data.photos.${id}`, `photo is ${Math.round(url.length / 1024)} KB inline; keep portraits small (about 150x183 px)`);
+  }
+
   const yearOf = (p: (typeof P)[number], codes: string[]) => {
     for (const c of codes) for (const e of p[13]) if (e[0] === c && e[1]) return e[1];
     return 0;

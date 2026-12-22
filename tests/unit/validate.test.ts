@@ -20,6 +20,18 @@ describe("the fixture", () => {
   it("is valid, without warnings", () => expect(run(() => {})).toEqual([]));
 });
 
+describe("photos", () => {
+  const ok = "data:image/png;base64,iVBORw0KGgo=";
+  it("a photo of someone not in data warns", () =>
+    expect(warnings(run((d) => (d.photos = { "DEMO-ZZ99": ok })))).toContainEqual(expect.stringContaining("no person with this id")));
+  it("a photo of a living person warns", () =>
+    expect(warnings(run((d) => (d.photos = { [d.people[d.people.findIndex((p: any) => p[3])][0]]: ok })))).toContainEqual(expect.stringContaining("marked living")));
+  it("a photo that is not an image data URL is an error", () =>
+    expect(errors(run((d) => (d.photos = { [d.people[1][0]]: "https://example.org/x.jpg" })))).toContainEqual(expect.stringContaining("data URL")));
+  it("a large photo warns", () =>
+    expect(warnings(run((d) => (d.photos = { [d.people[1][0]]: ok + "A".repeat(70_000) })))).toContainEqual(expect.stringContaining("keep portraits small")));
+});
+
 describe("missing parents", () => {
   it("father that does not exist", () =>
     expect(errors(run((d) => (d.people[idx(d, "Otávio Ventura")][5] = 999)))).toContainEqual(expect.stringContaining("father 999 is missing")));
