@@ -39,7 +39,8 @@
       "preview_urls": false,
       // Site settings live in the Worker's dashboard vars (node scripts/site.ts vars), never here.
       "vars": {},
-      "kv_namespaces": [{ "binding": "SITE_KV", "id": "8c0200d7927346898c37c84e731b3d78" }]
+      "kv_namespaces": [{ "binding": "SITE_KV", "id": "8c0200d7927346898c37c84e731b3d78" }],
+      "r2_buckets": [{ "binding": "SCANS", "bucket_name": "genealogy-scans-genealogia" }]
     },
     // gfdossantos.com/frahiabergamasco, reached through the service binding FRAHIA.
     "frahiabergamasco": {
