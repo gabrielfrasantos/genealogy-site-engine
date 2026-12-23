@@ -19,6 +19,19 @@ async function expectBoxInView(page: Page) {
     .toBe(true);
 }
 
+test("on a phone the source panel stays inside the screen and leaves room for the image", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await open(page);
+  await select(page, FATHER);
+  await docs(page).click();
+  await page.locator(".scn-list button").first().click();
+  await page.locator(".scn-src summary").click();
+  expect(await page.locator(".scn-dlg").evaluate((d) => d.scrollWidth <= d.clientWidth && d.scrollLeft === 0)).toBe(true);
+  expect((await page.locator(".scn-stage").boundingBox())!.height).toBeGreaterThan(150);
+  await page.locator(".scn-src summary").click();
+  await expect(page.locator(".scn-foot")).toBeVisible();
+});
+
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -75,6 +88,30 @@ test.describe("desktop", () => {
     await expect(dlg.locator(".scn-count")).toHaveText("Page 2 of 2");
     await dlg.locator(`[data-pid="${FATHER}"]`).click();
     await expect(dlg.locator(".scn-status")).toContainText("not marked yet");
+  });
+
+  test("says where to find each document, and what is missing", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page);
+    await select(page, FATHER);
+    await docs(page).click();
+    const cards = page.locator(".scn-list li");
+    await expect(cards.nth(0)).toContainText("Fonte: Arquivo Exemplo, livro 3, folha 12");
+    await expect(cards.nth(1)).toContainText("Fonte a localizar");
+    await cards.nth(0).locator("button").click();
+    const src = page.locator(".scn-src");
+    await expect(src.locator("dl")).toBeHidden();
+    await src.locator("summary").click();
+    await expect(src.locator("dl")).toContainText("Paróquia de Vila Serena, batismos");
+    await expect(src.getByRole("link", { name: "https://example.org/demo/livro" })).toHaveAttribute("rel", "noopener");
+    await expect(src.getByRole("link", { name: "Página 1 de 1" })).toHaveAttribute("href", "https://example.org/demo/original");
+    await src.locator(".copy").click();
+    await expect(src.locator(".scn-said")).toHaveText("Citação copiada.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Arquivo Exemplo. Paróquia de Vila Serena, batismos. livro 3, folha 12. https://example.org/demo/livro");
+    await page.keyboard.press("Escape");
+    await cards.nth(1).locator("button").click();
+    await src.locator("summary").click();
+    await expect(src.locator("dl")).toContainText("O arquivo e o número do inventário.");
   });
 
   test("keeps the tab across people and languages, and says when there is nothing", async ({ page }) => {

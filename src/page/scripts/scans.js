@@ -12,7 +12,9 @@
       error: "Não foi possível carregar os documentos.", retry: "Tentar de novo", none: "Ainda não há imagens de documentos desta pessoa.",
       pages: function (n) { return n + " páginas"; }, unmarked: "sem marcação", open: "Abrir", close: "Fechar", zin: "Aproximar", zout: "Afastar",
       whole: "Página inteira", person: "Ir para a pessoa", mark: "Destacar", prev: "Página anterior", next: "Próxima página",
-      page: function (a, b) { return "Página " + a + " de " + b; }, people: "Pessoas neste documento", source: "Fonte",
+      page: function (a, b) { return "Página " + a + " de " + b; }, people: "Pessoas neste documento", source: "Fonte", find: "Onde encontrar",
+      archive: "Arquivo", coll: "Coleção", at: "Localização", online: "Registro online", orig: "Imagem original", origNote: "abre só para quem tem acesso ao arquivo",
+      todo: "Falta", noSource: "Fonte a localizar", cite: "Citação", copy: "Copiar citação", copied: "Citação copiada.", noCopy: "Não foi possível copiar. Selecione o texto da citação.",
       draft: "Marcação proposta, ainda não conferida.", notHere: "Ainda sem marcação de onde esta pessoa aparece.",
       broken: "Não foi possível abrir a imagem. Recarregue a página e entre de novo.",
       k: { b: "Batismo", m: "Casamento", d: "Óbito", n: "Nascimento", v: "Registro civil", c: "Registro da igreja", p: "Inventário ou testamento", g: "Migração", s: "Censo", r: "Pesquisa", o: "Outro" } },
@@ -21,7 +23,9 @@
       error: "The documents could not be loaded.", retry: "Try again", none: "No document images for this person yet.",
       pages: function (n) { return n + " pages"; }, unmarked: "not marked", open: "Open", close: "Close", zin: "Zoom in", zout: "Zoom out",
       whole: "Whole page", person: "Go to the person", mark: "Highlight", prev: "Previous page", next: "Next page",
-      page: function (a, b) { return "Page " + a + " of " + b; }, people: "People in this document", source: "Source",
+      page: function (a, b) { return "Page " + a + " of " + b; }, people: "People in this document", source: "Source", find: "Where to find it",
+      archive: "Archive", coll: "Collection", at: "Location", online: "Online record", orig: "Original image", origNote: "opens only for people with access to the file",
+      todo: "Missing", noSource: "Source to be found", cite: "Citation", copy: "Copy citation", copied: "Citation copied.", noCopy: "Could not copy. Select the citation text.",
       draft: "Proposed mark, not checked yet.", notHere: "Where this person appears is not marked yet.",
       broken: "The image could not be opened. Reload the page and sign in again.",
       k: { b: "Baptism", m: "Marriage", d: "Death", n: "Birth", v: "Civil record", c: "Church record", p: "Probate", g: "Migration", s: "Census", r: "Research", o: "Other" } }
@@ -53,6 +57,27 @@
     if (u[0] === "~") return "https://www.familysearch.org/ark:/61903/" + u.slice(1);
     if (u[0] === "^") return "https://www.familysearch.org/photos/artifacts/" + u.slice(1);
     return /^https?:\/\//.test(u) ? u : null;
+  }
+
+  // ---- Source: where to find the document ---------------------------------------------------------
+  function shortSource(s) { return [s.src, s.at || s.coll].filter(Boolean).join(", "); }
+  function citation(s) {
+    return [[s.t, s.d].filter(Boolean).join(", "), s.src, s.coll, s.at, docUrl(s.u)].filter(Boolean).join(". ") + (s.u ? "" : ".");
+  }
+  function sourceBox(s, w) {
+    var url = docUrl(s.u), said = el("p", { class: "scn-said", role: "status" }), short = shortSource(s);
+    var link = function (href, text) { return el("a", { href: href, target: "_blank", rel: "noopener", text: text }); };
+    var row = function (name, value) { return value && el("div", {}, [el("dt", { text: name }), typeof value === "string" ? el("dd", { text: value }) : el("dd", {}, value)]); };
+    var origs = s.pages.map(function (p, i) { return p.o && link(p.o, w.page(i + 1, s.pages.length)); }).filter(Boolean);
+    return el("details", { class: "scn-src" }, [
+      el("summary", {}, [el("b", { text: w.find }), el("span", { text: short || w.noSource })]),
+      el("dl", {}, [row(w.archive, s.src), row(w.coll, s.coll), row(w.at, s.at), row(w.online, url && [link(url, url)]),
+        row(w.orig, origs.length && origs.concat(el("small", { text: w.origNote }))), row(w.todo, s.todo), row(w.cite, citation(s))]),
+      el("button", { type: "button", class: "scn-btn copy", text: w.copy, on: { click: function () {
+        var no = function () { said.textContent = w.noCopy; };
+        if (!navigator.clipboard) return no();
+        navigator.clipboard.writeText(citation(s)).then(function () { said.textContent = w.copied; }, no);
+      } } }), said]);
   }
 
   // ---- Loading ----------------------------------------------------------------------------------
@@ -124,7 +149,7 @@
         pic.appendChild(i);
       });
       var meta = [w.k[s.k], s.d, s.pages.length > 1 && w.pages(s.pages.length), !marks.length && w.unmarked].filter(Boolean).join(" · ");
-      return el("li", {}, [el("button", { type: "button", on: { click: function () { view(s, p.id); } } }, [pic, el("span", {}, [el("b", { text: s.t }), el("small", { text: meta })])])]);
+      return el("li", {}, [el("button", { type: "button", on: { click: function () { view(s, p.id); } } }, [pic, el("span", {}, [el("b", { text: s.t }), el("small", { text: meta }), el("small", { class: !s.src ? "src todo" : "src", text: w.source + ": " + (shortSource(s) || w.noSource) })])])]);
     })));
   }
 
@@ -157,12 +182,10 @@
     var chips = el("div", { class: "scn-people", role: "group", "aria-label": w.people }, Object.keys(s.people).filter(function (id) { return byId[id]; }).map(function (id) {
       return el("button", { type: "button", "data-pid": id, text: byId[id].n, on: { click: function () { pid = id; toPerson(); } } });
     }));
-    var url = docUrl(s.u);
     var dlg = el("dialog", { class: "scn-dlg ui", "aria-labelledby": "scnTitle" }, [
       el("header", {}, [
         el("div", {}, [el("h2", { id: "scnTitle", text: s.t }), el("p", {}, [
-          document.createTextNode([w.k[s.k], s.d, s.src].filter(Boolean).join(" · ") + (url ? " · " : "")),
-          url && el("a", { href: url, target: "_blank", rel: "noopener", text: w.source })])]),
+          document.createTextNode([w.k[s.k], s.d].filter(Boolean).join(" · "))]), sourceBox(s, w)]),
         btn("close", w.close, "×", function () { dlg.close(); })]),
       stage,
       el("div", { class: "scn-foot" }, [

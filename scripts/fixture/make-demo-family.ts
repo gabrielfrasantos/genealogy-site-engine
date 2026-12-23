@@ -287,8 +287,8 @@ const will2 = drawPage("Inventário fictício, folha 2", [["Herdeiros", ["Primei
 const scans = {
   version: 1,
   scans: [
-    { id: "batismos-1", t: "Livro de batismos de Vila Serena, folha 12", d: "1870", k: "b", src: "Arquivo Exemplo", u: "https://example.org/demo/livro", pages: [{ f: "batismos-1.svg", ...PAGE }], people: marks(0, register.boxes, ids[at("FFM")]) },
-    { id: "inventario-1", t: "Inventário de família (fictício)", d: "1931", k: "p", src: "Arquivo Exemplo", pages: [{ f: "inventario-1.svg", ...PAGE }, { f: "inventario-2.svg", ...PAGE }], people: { ...marks(0, will1.boxes), ...marks(1, will2.boxes), [ids[at("FFF")]]: [] } },
+    { id: "batismos-1", t: "Livro de batismos de Vila Serena, folha 12", d: "1870", k: "b", src: "Arquivo Exemplo", coll: "Paróquia de Vila Serena, batismos", at: "livro 3, folha 12", u: "https://example.org/demo/livro", pages: [{ f: "batismos-1.svg", ...PAGE, o: "https://example.org/demo/original" }], people: marks(0, register.boxes, ids[at("FFM")]) },
+    { id: "inventario-1", t: "Inventário de família (fictício)", d: "1931", k: "p", todo: "O arquivo e o número do inventário.", pages: [{ f: "inventario-1.svg", ...PAGE }, { f: "inventario-2.svg", ...PAGE }], people: { ...marks(0, will1.boxes), ...marks(1, will2.boxes), [ids[at("FFF")]]: [] } },
   ],
 };
 

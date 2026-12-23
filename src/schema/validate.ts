@@ -91,6 +91,7 @@ function checkScans({ scans }: ScansJson, d: DataJson, issues: Issue[]) {
   scans.forEach((s, i) => {
     const w = `scans[${i}] ${s.id}`;
     const err = (message: string) => issues.push({ level: "error", where: w, message });
+    if (!s.todo && (!s.src || (!s.u && !s.at))) issues.push({ level: "warning", where: w, message: "no source: give src with u or at, or say in todo what is missing" });
     if (seen.has(s.id)) err("duplicate id");
     seen.add(s.id);
     if (Object.keys(s.people).length === 0) err("names nobody: it would never show");

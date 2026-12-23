@@ -138,15 +138,21 @@ export const ScanSchema = z.object({
   t: z.string().min(1),
   d: z.string().optional(),
   k: z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"),
-  /** Archive or owner, and the document's link, in the short form of data.docs. */
-  src: z.string().optional(),
-  u: z.string().optional(),
+  /** Where to find it: archive or owner, collection, place inside it (book, folio, image), and the link in the short form of data.docs. */
+  src: z.string().min(1).optional(),
+  coll: z.string().min(1).optional(),
+  at: z.string().min(1).optional(),
+  u: z.string().min(1).optional(),
+  /** What is still unknown or missing about the source, in words. */
+  todo: z.string().min(1).optional(),
   pages: z.array(z.object({
     f: z.string().regex(SCAN_FILE, "image name: lower-case letters, digits, - and _, then .webp, .jpg, .png or .svg"),
     w: z.number().int().positive(),
     h: z.number().int().positive(),
     /** Smaller copy for the list. */
     th: z.string().regex(SCAN_FILE).optional(),
+    /** Link to the original file (the owner's Drive, for example). */
+    o: z.string().url().startsWith("https://").optional(),
   })).min(1),
   /** Person id → where they are; an empty list means somewhere in the document, not marked yet. */
   people: z.record(z.string(), z.array(z.object({

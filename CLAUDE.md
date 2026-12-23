@@ -70,6 +70,7 @@ Routes under `/private/` (`src/worker/scans.ts`) serve the `scans` key and the i
 Cloudflare Access protects that path at the edge and `src/worker/access.ts` verifies its token again. The feature is off (404)
 unless the bucket **and** both Access vars are set. `gfdossantos-root` forwards only GET and HEAD, so a password form cannot work.
 Locally `local-seed.ts` sets `SCANS_OPEN_LOCAL=1` in `.dev.vars`, which skips the sign-in on localhost only.
+Every scan says where to find it (`src`, `coll`, `at`, `u`, and the original file per page in `o`); what is unknown goes in `todo`, never guessed.
 Setting it up and adding scans: the `update-family-data` skill.
 
 ## Gotchas

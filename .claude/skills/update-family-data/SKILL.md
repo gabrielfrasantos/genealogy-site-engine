@@ -56,6 +56,8 @@ For each document:
 1. Images go in `_sites/<site>/scans/` under neutral names (`doc-0012-1.webp`: they are URLs, so no names of people).
 2. Add it to `_sites/<site>/scans.json` (`ScanSchema` in `src/schema/schemas.ts`; the fixture is an example). Boxes are
    `[left, top, width, height]` as fractions of the page. A box proposed by a machine keeps `draft: true` until a person checks it.
+   Give its source: `src` (archive), `coll`, `at` (book, folio, image), `u` (record link) and `o` per page (original in Drive).
+   Write only what the scan or the owner's records support; say in `todo` what is missing. Validation warns about a scan with neither.
 3. Leave out papers of living people (validation refuses them) and images the owner has not cleared.
 4. Validate and look at it locally, then `npm run site -- images <env>` **before** `npm run site:upload -- <env>`, so no listed image is missing.
 5. Check in a private window that `/private/scans.json` asks for the sign-in.
