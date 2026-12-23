@@ -79,7 +79,8 @@ Setting it up and adding scans: the `update-family-data` skill.
 - `@cloudflare/vite-plugin` is pinned to 1.x (2.x needs a different config format).
 - Node runs the `.ts` scripts directly (type stripping): relative imports need the `.ts` extension.
 - `NODE_USE_ENV_PROXY=1` is needed for `fetch` behind the cloud session proxy (the npm scripts set it).
-- The Cloudflare token in cloud sessions can write KV but not Worker scripts (403 "No access" on deploy/delete). Deploy through the GitHub "Deploy" workflow, or add Workers Scripts: Edit to the token.
+- Cloud sessions deploy through the proxy, which supplies the real Cloudflare token: set `CLOUDFLARE_API_TOKEN` to any dummy value and
+  `CLOUDFLARE_ACCOUNT_ID` to the account, or wrangler refuses to start. The GitHub "Deploy" workflow has no token configured yet.
 - KV caches "not found" for up to 60 s: never read a key right before creating it (`site.ts` lists keys first), and wait a minute after a first upload before deploying (`deploy.ts` checks).
 - Rollback: `npx wrangler rollback <version-id> --name <worker>` or the dashboard's Deployments tab.
 - Live production pages cache for 300 s at the edge and 60 s per isolate.
