@@ -195,7 +195,7 @@ function showInTree(id){var q=byId[id],x=window.__xp;if(!q)return;var dr=documen
   if(x&&x.select){try{x.select(q.i,{center:true,minPx:140});if(x.S&&x.S.sel!==q.i&&x.setRoot){x.setRoot(D.root||0);x.select(q.i,{center:true,minPx:140})}}catch(e){}}
   setTimeout(function(){var ex=document.getElementById("explorer");if(ex)window.scrollTo({top:Math.max(0,ex.getBoundingClientRect().top+window.scrollY-(document.querySelector(".topbar")||{offsetHeight:0}).offsetHeight),behavior:RM?"auto":"smooth"})},60)},120)}
 function decorate(){var body=document.getElementById("dBody");if(!body||body.querySelector(".gx-sc"))return;
-  var id=null,a=body.querySelector('a[href*="/tree/person/details/"]');if(a){var m=/details\/([^/?#]+)/.exec(a.getAttribute("href"));if(m)id=m[1]}
+  var id=null,a=body.querySelector('a[href*="/tree/person/details/"]');if(a){var m=/details\/([^/?#]+)/.exec(a.getAttribute("href"));if(m)id=m[1]}else if(/^LOCAL-/.test(body.dataset.pid||""))id=body.dataset.pid;
   if(!id||!byId[id])id=lastId;var I=INFO[id];if(!I||!body.textContent.trim())return;var X=t(),q=byId[id];setSel(id);
   var d=document.createElement("div");d.className="gx-sc";
   d.innerHTML="<h3>"+X.rel+'</h3><p class="gx-cbar"><span>'+X.lineConf+"</span>"+chip(I.c)+"</p>"+

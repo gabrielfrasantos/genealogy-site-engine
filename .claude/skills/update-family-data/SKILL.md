@@ -13,6 +13,7 @@ Real data never enters git. Work only in `_sites/<site>/` (git-ignored).
    ```
    If `_sites/<site>/` already exists, compare first (`npm run site:status -- <env>` shows remote hashes); pass `--force` only when the local copy is disposable.
 2. **Edit** the JSON. Formats: `src/schema/schemas.ts` (people rows, events, docs, places) and the fixture as an example. Keep IDs stable; a new person needs `father`/`mother` IDs that exist, a `path` from the root (`F`/`M` letters) and `gen = path.length + 1`.
+   Someone who is only named in a document and has no FamilySearch page gets the next `LOCAL-0001` style id.
 3. **Validate**:
    ```bash
    npm run validate -- _sites/<site>

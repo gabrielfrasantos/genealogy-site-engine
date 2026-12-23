@@ -41,6 +41,7 @@ and optionally `audit` (per-person scores, problems and leads from family-search
 the page shows them in Generations and the profile; without the key the page is unchanged).
 and optionally `scans` (document images: titles, pages, and where each person is on the page). **`scans` is for signed-in
 family only and must never be inlined in the page**; the page only learns that the feature is on.
+A person known only from a document has an id `LOCAL-0001`, `LOCAL-0002`…; the page shows no FamilySearch link for it.
 Vars: `SITE_TITLE`, `SITE_DESCRIPTION`, `ROOT_NAME`, `ROOT_FULL_NAME`, `PALETTE` (JSON array, one colour per region).
 Optional vars `SCANS_ACCESS_TEAM` and `SCANS_ACCESS_AUD`: the Cloudflare Access application that signs the family in.
 Texts in `site.text` may use `{root}` / `{rootFull}`; the Worker fills them from vars.

@@ -85,6 +85,33 @@ test.describe("desktop", () => {
     await expect(page.locator("text=⛓").first()).toBeVisible();
   });
 
+  test("a person without a FamilySearch page (LOCAL- id) has no link to it, but keeps the rest", async ({ page }) => {
+    await page.route("**/", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: (await res.text()).replaceAll("DEMO-A30", "LOCAL-A30") });
+    });
+    const errors = await open(page);
+    const link = 'a[href*="/tree/person/details/"]';
+    await page.evaluate(() => (location.hash = "#p/DEMO-A29"));
+    await expect(page.locator(`#xpPanel ${link}`)).toHaveCount(1);
+    await page.evaluate(() => (location.hash = "#p/LOCAL-A30"));
+    await expect(page.locator("#xpPanel")).toContainText("Joaquim Arantes");
+    await expect(page.locator(`#xpPanel ${link}`)).toHaveCount(0);
+
+    await page.evaluate(() => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.dataset.id = "LOCAL-A30";
+      document.querySelector("#doclist")!.append(b);
+      b.click();
+    });
+    await expect(page.locator("#dBody")).toContainText("Joaquim Arantes");
+    await expect(page.locator(`#dBody ${link}`)).toHaveCount(0);
+    await expect(page.locator('#dBody [data-gx-tree="LOCAL-A30"]')).toHaveCount(1);
+    await expect(page.locator("#dBody .slvbar")).toHaveCount(1);
+    await expectNoErrors(errors);
+  });
+
   test("lists municipal boundaries in the map legend only when the site has them", async ({ page }) => {
     await open(page);
     await expect(page.locator("#legend .hl.mun")).toHaveCount(1);
