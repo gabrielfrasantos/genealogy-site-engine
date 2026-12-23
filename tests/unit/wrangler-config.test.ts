@@ -24,6 +24,11 @@ describe("wrangler.jsonc", () => {
     expect(cfg.vars.ROOT_FULL_NAME).toBe("Clara Ventura");
   });
 
+  it("never opens the document scans without a sign-in", () => {
+    // SCANS_OPEN_LOCAL belongs in .dev.vars only (written by local-seed, which deploy.ts strips).
+    expect(JSON.stringify(cfg)).not.toContain("SCANS_OPEN_LOCAL");
+  });
+
   it("gives every env its own KV namespace", () => {
     const ids = Object.values(siteEnvs()).map((e) => e.kv);
     expect(new Set(ids).size).toBe(ids.length);

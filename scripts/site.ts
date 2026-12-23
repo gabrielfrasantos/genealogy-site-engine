@@ -5,6 +5,7 @@
  *   node scripts/site.ts download <env> [dir] [--force]       # KV + vars -> _sites/<site>/ (git-ignored)
  *   node scripts/site.ts upload   <env> [dir] [--apply] [--allow-errors]
  *   node scripts/site.ts vars     <env> [dir] [--apply]
+ *   node scripts/site.ts images   <env> [dir] [--apply]       # [dir]/scans/* -> the site's R2 bucket (document scans)
  *   node scripts/site.ts kv-create <env> [--apply]            # create the env's KV namespace, write its id to wrangler.jsonc
  *
  * <env> is an environment of wrangler.jsonc (genealogia, genealogia-preview, frahiabergamasco, ...).
@@ -15,17 +16,18 @@
  * Output never prints family data: only key names, sizes, hashes and counts.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hasErrors, validateSite } from "../src/schema/validate.ts";
-import { VAR_NAMES } from "../src/worker/site.ts";
+import { SCAN_FILE } from "../src/lib/scans.ts";
+import { OPTIONAL_VAR_NAMES, VAR_NAMES } from "../src/worker/site.ts";
 import { accountId, cf, cfJson } from "./lib/cf-api.ts";
 import { siteEnvs } from "./lib/wrangler-config.ts";
 import { loadSiteDir } from "./validate.ts";
 
 export const KV_KEYS = ["data", "geo", "bounds", "site"] as const;
 /** Keys a site may lack (the page works without them): uploaded when the file exists, never deleted. */
-export const OPTIONAL_KV_KEYS = ["audit"] as const;
+export const OPTIONAL_KV_KEYS = ["audit", "scans"] as const;
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
@@ -126,7 +128,7 @@ async function download(e: ReturnType<typeof envOf>, dir: string) {
   const b = await workerBindings(account, e.worker);
   if (b) {
     const all = plainVars(b);
-    writeFileSync(join(dir, "vars.json"), JSON.stringify(Object.fromEntries(VAR_NAMES.filter((n) => n in all).map((n) => [n, all[n]])), null, 2) + "\n");
+    writeFileSync(join(dir, "vars.json"), JSON.stringify(Object.fromEntries([...VAR_NAMES, ...OPTIONAL_VAR_NAMES].filter((n) => n in all).map((n) => [n, all[n]])), null, 2) + "\n");
     console.log("  vars.json");
   }
   console.log(`${e.name} -> ${dir}`);
@@ -172,19 +174,57 @@ async function vars(e: ReturnType<typeof envOf>, dir: string) {
   const b = await workerBindings(account, e.worker);
   if (!b) throw new Error(`${e.worker} is not deployed yet: deploy it first (node scripts/deploy.ts ${e.name})`);
   const have = plainVars(b);
-  const changed = VAR_NAMES.filter((n) => have[n] !== want[n]);
-  for (const n of VAR_NAMES) console.log(`  ${n}: ${!(n in have) ? "new" : changed.includes(n) ? "changed" : "unchanged"}`);
+  // Optional vars are managed only when the file has them; otherwise they stay as they are.
+  const names: string[] = [...VAR_NAMES, ...OPTIONAL_VAR_NAMES.filter((n) => n in want)];
+  const changed = names.filter((n) => have[n] !== want[n]);
+  for (const n of names) console.log(`  ${n}: ${!(n in have) ? "new" : changed.includes(n) ? "changed" : "unchanged"}`);
   if (changed.length === 0) return console.log("nothing to change");
   if (!flags.has("--apply")) return console.log(`dry run: ${changed.length} var(s) would change on ${e.worker}. Add --apply to write.`);
   // PATCH replaces the whole binding list: keep every other binding as it is.
   const bindings = [
-    ...b.filter((x) => !(x.type === "plain_text" && (VAR_NAMES as readonly string[]).includes(x.name))).map((x) => (x.type === "secret_text" ? { type: "inherit", name: x.name } : x)),
-    ...VAR_NAMES.map((n) => ({ type: "plain_text", name: n, text: want[n] })),
+    ...b.filter((x) => !(x.type === "plain_text" && names.includes(x.name))).map((x) => (x.type === "secret_text" ? { type: "inherit", name: x.name } : x)),
+    ...names.map((n) => ({ type: "plain_text", name: n, text: want[n] })),
   ];
   const form = new FormData();
   form.set("settings", new Blob([JSON.stringify({ bindings })], { type: "application/json" }));
   await cf(`/accounts/${account}/workers/scripts/${e.worker}/settings`, { method: "PATCH", body: form });
   console.log(`updated ${changed.join(", ")} on ${e.worker}`);
+}
+
+const MIME: Record<string, string> = { webp: "image/webp", jpg: "image/jpeg", png: "image/png", svg: "image/svg+xml" };
+
+/** Upload the scan images that are new or changed. Never deletes: it only counts what the bucket has and the folder lacks. */
+async function images(e: ReturnType<typeof envOf>, dir: string) {
+  checkLocal(dir);
+  if (!e.bucket) throw new Error(`${e.name} has no r2_buckets binding in wrangler.jsonc yet (see the comment there)`);
+  const folder = join(dir, "scans");
+  const files = existsSync(folder) ? readdirSync(folder).filter((f) => SCAN_FILE.test(f)) : [];
+  const { scans } = JSON.parse(readFileSync(join(dir, "scans.json"), "utf8")) as { scans: { pages: { f: string; th?: string }[] }[] };
+  const used = new Set(scans.flatMap((s) => s.pages.flatMap((p) => (p.th ? [p.f, p.th] : [p.f]))));
+  const lacking = [...used].filter((f) => !files.includes(f)).length;
+  if (lacking) throw new Error(`${lacking} image(s) named in scans.json are not in ${folder}`);
+
+  const account = await accountId();
+  const base = `/accounts/${account}/r2/buckets/${e.bucket}/objects`;
+  const remote = new Map<string, string>();
+  for (let cursor = ""; ; ) {
+    const page = (await (await cf(`${base}?per_page=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)).json()) as {
+      result: { key: string; etag: string }[];
+      result_info?: { cursor?: string; is_truncated?: boolean };
+    };
+    for (const o of page.result) remote.set(o.key, o.etag.replaceAll('"', ""));
+    if (!page.result_info?.is_truncated || !page.result_info.cursor) break;
+    cursor = page.result_info.cursor;
+  }
+  const md5 = (b: Buffer) => createHash("md5").update(b).digest("hex");
+  const put = [...used].filter((f) => remote.get(f) !== md5(readFileSync(join(folder, f))));
+  const mb = put.reduce((n, f) => n + readFileSync(join(folder, f)).length, 0) / 1e6;
+  console.log(`  ${used.size} image(s) in use, ${put.length} to upload (${mb.toFixed(1)} MB), ${[...remote.keys()].filter((k) => !used.has(k)).length} in the bucket no longer used`);
+  if (put.length === 0) return console.log("nothing to upload");
+  if (!flags.has("--apply")) return console.log(`dry run: nothing written to ${e.bucket}. Add --apply to write.`);
+  for (const f of put)
+    await cf(`${base}/${f}`, { method: "PUT", headers: { "content-type": MIME[f.slice(f.lastIndexOf(".") + 1)] }, body: new Uint8Array(readFileSync(join(folder, f))) });
+  console.log(`uploaded ${put.length} image(s) to ${e.bucket}`);
 }
 
 async function kvCreate(e: ReturnType<typeof envOf>) {
@@ -213,8 +253,9 @@ async function main() {
     case "download": return download(e, dir);
     case "upload": return upload(e, dir);
     case "vars": return vars(e, dir);
+    case "images": return images(e, dir);
     case "kv-create": return kvCreate(e);
-    default: throw new Error(`unknown command "${cmd}": status | download | upload | vars | kv-create`);
+    default: throw new Error(`unknown command "${cmd}": status | download | upload | vars | images | kv-create`);
   }
 }
 

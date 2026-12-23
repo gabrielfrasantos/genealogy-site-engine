@@ -13,6 +13,9 @@
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "kv_namespaces": [{ "binding": "SITE_KV", "id": "local-dev" }],
+  // Document scans (signed-in family only). An env gets this binding once its bucket exists, or its deploy fails:
+  // "r2_buckets": [{ "binding": "SCANS", "bucket_name": "genealogy-scans-<site>" }]
+  "r2_buckets": [{ "binding": "SCANS", "bucket_name": "local-dev" }],
   "vars": {
     "SITE_TITLE": "Genealogia",
     "SITE_DESCRIPTION": "Genealogia da família Exemplo: uma família fictícia para testes.",

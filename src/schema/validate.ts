@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { parsePalette } from "../worker/site.ts";
-import { AuditSchema, BoundsSchema, DataSchema, GeoSchema, SiteSchema, VarsSchema, type DataJson, type SiteJson } from "./schemas.ts";
+import { AuditSchema, BoundsSchema, DataSchema, GeoSchema, ScansSchema, SiteSchema, VarsSchema, type DataJson, type ScansJson, type SiteJson } from "./schemas.ts";
 
 export interface Issue {
   level: "error" | "warning";
@@ -20,6 +20,8 @@ export interface SiteFiles {
   vars: Record<string, string>;
   /** Optional: the family-search-audit export (KV key `audit`). */
   audit?: string;
+  /** Optional: document scans for signed-in family (KV key `scans`). */
+  scans?: string;
 }
 
 /** Plausible ages: below or above these, a warning (a parent born after the child is an error). */
@@ -76,7 +78,33 @@ export function validateSite(files: SiteFiles, now = new Date()): Issue[] {
           issues.push({ level: "error", where: `audit.people.${id}`, message: "score is above the sum of its parts" });
     }
   }
+  if (files.scans !== undefined) {
+    const scans = check("scans", ScansSchema, parseJson("scans", files.scans, issues), issues);
+    if (scans && data) checkScans(scans, data, issues);
+  }
   return issues;
+}
+
+function checkScans({ scans }: ScansJson, d: DataJson, issues: Issue[]) {
+  const people = new Map(d.people.map((p) => [p[0], p]));
+  const seen = new Set<string>();
+  scans.forEach((s, i) => {
+    const w = `scans[${i}] ${s.id}`;
+    const err = (message: string) => issues.push({ level: "error", where: w, message });
+    if (seen.has(s.id)) err("duplicate id");
+    seen.add(s.id);
+    if (Object.keys(s.people).length === 0) err("names nobody: it would never show");
+    for (const [id, marks] of Object.entries(s.people)) {
+      const p = people.get(id);
+      if (!p) issues.push({ level: "warning", where: w, message: `person ${id} is not in data: it will not show for them` });
+      // Even behind the sign-in: papers of the living stay out unless the owner accepts this error.
+      else if (p[3]) err(`person ${id} is marked living`);
+      for (const { p: page, b } of marks) {
+        if (page >= s.pages.length) err(`person ${id} is marked on page ${page}; there are ${s.pages.length}`);
+        if (b[0] + b[2] > 1.0001 || b[1] + b[3] > 1.0001) err(`the box of person ${id} leaves the image`);
+      }
+    }
+  });
 }
 
 function checkData(d: DataJson, issues: Issue[], thisYear: number, palette?: string[]) {

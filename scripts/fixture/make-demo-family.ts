@@ -8,8 +8,9 @@
  * Ids look like DEMO-A01: real FamilySearch ids never contain vowels, so they cannot clash.
  * Towns are invented; links go to example.org.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Box } from "../../src/lib/scans.ts";
 import type { CrossRow, DocRow, EventRow, PersonRow, PlaceRow, PointRow, RawData } from "../../src/lib/data.ts";
 
 const OUT = "fixtures/demo-family";
@@ -256,10 +257,49 @@ const site = {
   },
 };
 
+// Document scans: drawn pages with entries, each entry marked with the person it is about.
+const PAGE = { w: 1200, h: 1600 };
+const name = (i: number) => people[i][1];
+/** A drawn page. Entries are [heading, lines, person key]; returns the image and each entry's box. */
+function drawPage(title: string, entries: [string, string[], string?][]): { svg: string; boxes: Record<string, Box> } {
+  const boxes: Record<string, Box> = {};
+  let y = 230;
+  let body = `<text x="600" y="130" font-size="46" text-anchor="middle">${title}</text><path d="M120 165H1080" stroke="#8a6f4a" stroke-width="2"/>`;
+  for (const [head, lines, key] of entries) {
+    const h = 90 + lines.length * 52;
+    if (key !== undefined) boxes[ids[at(key)]] = [100 / PAGE.w, y / PAGE.h, 1000 / PAGE.w, h / PAGE.h].map((v) => +v.toFixed(4)) as Box;
+    body += `<text x="120" y="${y + 48}" font-size="34" font-weight="bold">${head}</text>`;
+    lines.forEach((l, i) => (body += `<text x="150" y="${y + 104 + i * 52}" font-size="32">${l}</text>`));
+    y += h + 50;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.w} ${PAGE.h}" width="${PAGE.w}" height="${PAGE.h}"><rect width="100%" height="100%" fill="#efe3c8"/><g fill="#43301a" font-family="Georgia,serif" font-style="italic">${body}</g></svg>\n`;
+  return { svg, boxes };
+}
+const marks = (p: number, boxes: Record<string, Box>, draft?: string) =>
+  Object.fromEntries(Object.entries(boxes).map(([id, b]) => [id, [{ p, b, ...(id === draft ? { draft: true } : {}) }]]));
+const register = drawPage("Livro de batismos de Vila Serena (fictício)", [
+  [name(at("FFF")), ["Aos doze dias do mês, nesta matriz, batizei", "e pus os santos óleos ao inocente."], "FFF"],
+  ["Outra criança da freguesia", ["Assento de uma família que não está", "na árvore, na mesma página."]],
+  [name(at("FFM")), ["Na mesma matriz batizei a inocente,", "nascida havia oito dias."], "FFM"],
+]);
+const will1 = drawPage("Inventário fictício, folha 1", [["Inventariado", [name(at("FMFF")), "morador nesta vila."], "FMFF"], ["Viúva", [name(at("FMFM"))], "FMFM"]]);
+const will2 = drawPage("Inventário fictício, folha 2", [["Herdeiros", ["Primeira filha:", name(at("MMM"))], "MMM"]]);
+const scans = {
+  version: 1,
+  scans: [
+    { id: "batismos-1", t: "Livro de batismos de Vila Serena, folha 12", d: "1870", k: "b", src: "Arquivo Exemplo", u: "https://example.org/demo/livro", pages: [{ f: "batismos-1.svg", ...PAGE }], people: marks(0, register.boxes, ids[at("FFM")]) },
+    { id: "inventario-1", t: "Inventário de família (fictício)", d: "1931", k: "p", src: "Arquivo Exemplo", pages: [{ f: "inventario-1.svg", ...PAGE }, { f: "inventario-2.svg", ...PAGE }], people: { ...marks(0, will1.boxes), ...marks(1, will2.boxes), [ids[at("FFF")]]: [] } },
+  ],
+};
+
 mkdirSync(OUT, { recursive: true });
+rmSync(join(OUT, "scans"), { recursive: true, force: true });
+mkdirSync(join(OUT, "scans"));
 const write = (f: string, v: unknown) => writeFileSync(join(OUT, f), JSON.stringify(v) + "\n");
 write("data.json", data);
 write("geo.json", geo);
 write("bounds.json", bounds);
+write("scans.json", scans);
+for (const [f, { svg }] of Object.entries({ "batismos-1": register, "inventario-1": will1, "inventario-2": will2 })) writeFileSync(join(OUT, "scans", `${f}.svg`), svg);
 writeFileSync(join(OUT, "site.json"), JSON.stringify(site, null, 1) + "\n");
 console.log(`${OUT}: ${people.length} people, ${docs.length} documents, ${pts.length} map points, ${cross.length} crossings`);

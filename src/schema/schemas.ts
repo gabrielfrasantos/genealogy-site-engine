@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SCAN_FILE } from "../lib/scans.ts";
 
 const idx = z.number().int().min(-1);
 const year = z.number().int().min(0);
@@ -123,7 +124,39 @@ export const VarsSchema = z.object({
   ROOT_NAME: z.string().min(1),
   ROOT_FULL_NAME: z.string().min(1),
   PALETTE: z.string(),
+  SCANS_ACCESS_TEAM: z.string().regex(/^[a-z0-9-]+$/, "the team name only, without .cloudflareaccess.com").optional(),
+  SCANS_ACCESS_AUD: z.string().regex(/^[0-9a-f]{64}$/, "the application audience (AUD) tag: 64 hex characters").optional(),
 });
+
+/**
+ * Optional KV key `scans`: document images, shown to signed-in family only (never inlined in the page).
+ * The files themselves are in the site's R2 bucket (binding SCANS).
+ */
+const fraction = z.number().min(0).max(1);
+export const ScanSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  t: z.string().min(1),
+  d: z.string().optional(),
+  k: z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"),
+  /** Archive or owner, and the document's link, in the short form of data.docs. */
+  src: z.string().optional(),
+  u: z.string().optional(),
+  pages: z.array(z.object({
+    f: z.string().regex(SCAN_FILE, "image name: lower-case letters, digits, - and _, then .webp, .jpg, .png or .svg"),
+    w: z.number().int().positive(),
+    h: z.number().int().positive(),
+    /** Smaller copy for the list. */
+    th: z.string().regex(SCAN_FILE).optional(),
+  })).min(1),
+  /** Person id → where they are; an empty list means somewhere in the document, not marked yet. */
+  people: z.record(z.string(), z.array(z.object({
+    p: z.number().int().min(0),
+    b: z.tuple([fraction, fraction, z.number().positive().max(1), z.number().positive().max(1)]),
+    draft: z.boolean().optional(),
+  }))),
+});
+export const ScansSchema = z.object({ version: z.literal(1), scans: z.array(ScanSchema) });
+export type ScansJson = z.infer<typeof ScansSchema>;
 
 /**
  * Optional KV key `audit`: the per-person audit written by family-search-audit (`--export-site`,

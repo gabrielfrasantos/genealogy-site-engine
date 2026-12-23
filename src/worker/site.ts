@@ -10,6 +10,9 @@ export interface SiteVars {
 
 export const VAR_NAMES = ["SITE_TITLE", "SITE_DESCRIPTION", "ROOT_NAME", "ROOT_FULL_NAME", "PALETTE"] as const;
 
+/** Vars a site may lack: who may see the document scans (see access.ts). Not secret. */
+export const OPTIONAL_VAR_NAMES = ["SCANS_ACCESS_TEAM", "SCANS_ACCESS_AUD"] as const;
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function parsePalette(raw: string): string[] {

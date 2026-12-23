@@ -39,7 +39,10 @@ KV keys per site: `data` (people, docs, places, map points, crossings; positiona
 `bounds` (historic boundaries, delta-encoded), `site` (texts pt/en, map settings, eras, notable, slv),
 and optionally `audit` (per-person scores, problems and leads from family-search-audit, keyed by FamilySearch id;
 the page shows them in Generations and the profile; without the key the page is unchanged).
+and optionally `scans` (document images: titles, pages, and where each person is on the page). **`scans` is for signed-in
+family only and must never be inlined in the page**; the page only learns that the feature is on.
 Vars: `SITE_TITLE`, `SITE_DESCRIPTION`, `ROOT_NAME`, `ROOT_FULL_NAME`, `PALETTE` (JSON array, one colour per region).
+Optional vars `SCANS_ACCESS_TEAM` and `SCANS_ACCESS_AUD`: the Cloudflare Access application that signs the family in.
 Texts in `site.text` may use `{root}` / `{rootFull}`; the Worker fills them from vars.
 
 ## Commands
@@ -54,11 +57,20 @@ npm run validate -- _sites/genealogia
 npm run audit:import -- <fsaudit-export.json> _sites/genealogia   # fsaudit --export-site -> _sites/<site>/audit.json
 npm run site:status -- <env>      # read-only
 npm run site:upload -- <env>      # dry run; --apply writes (ask first)
+npm run site -- images <env>      # _sites/<site>/scans/* -> the R2 bucket; dry run, --apply writes (ask first)
 npm run deploy -- <env>           # build + wrangler dry run; --apply deploys (production also needs --production and the owner's OK)
 ```
 
 Envs (wrangler.jsonc): `genealogia`, `genealogia-preview`, `frahiabergamasco`, `frahiabergamasco-preview`.
 `_sites/<site>/` is shared by a site and its preview.
+
+## Document scans (family only)
+
+Routes under `/private/` (`src/worker/scans.ts`) serve the `scans` key and the images in the R2 bucket bound as `SCANS`.
+Cloudflare Access protects that path at the edge and `src/worker/access.ts` verifies its token again. The feature is off (404)
+unless the bucket **and** both Access vars are set. `gfdossantos-root` forwards only GET and HEAD, so a password form cannot work.
+Locally `local-seed.ts` sets `SCANS_OPEN_LOCAL=1` in `.dev.vars`, which skips the sign-in on localhost only.
+Setting it up and adding scans: the `update-family-data` skill.
 
 ## Gotchas
 

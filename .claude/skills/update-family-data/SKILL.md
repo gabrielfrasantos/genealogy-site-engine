@@ -42,3 +42,20 @@ are refreshed separately from the family data:
    validates, and writes `_sites/<site>/audit.json` (git-ignored). It prints counts and sizes only.
 3. Steps 4–6 above: look at it locally, then preview, then production. `site:upload` sends `audit` when the file exists
    and never deletes it from KV.
+
+## Document scans (optional `scans` key, signed-in family only)
+
+Once per site, each step with the owner's OK:
+1. R2 is enabled on the account and the bucket `genealogy-scans-<site>` exists, with no public access; then add its `r2_buckets`
+   binding to the site's envs in `wrangler.jsonc` (a binding to a missing bucket breaks the deploy).
+2. Zero Trust is enabled, with one Access application covering `gfdossantos.com/<path>/private` and `<worker>-preview.<subdomain>.workers.dev/private`,
+   and an Allow policy listing the family's e-mail addresses. Never write those addresses in git.
+3. The team name and the application's AUD tag go in `_sites/<site>/vars.json` as `SCANS_ACCESS_TEAM` and `SCANS_ACCESS_AUD`.
+
+For each document:
+1. Images go in `_sites/<site>/scans/` under neutral names (`doc-0012-1.webp`: they are URLs, so no names of people).
+2. Add it to `_sites/<site>/scans.json` (`ScanSchema` in `src/schema/schemas.ts`; the fixture is an example). Boxes are
+   `[left, top, width, height]` as fractions of the page. A box proposed by a machine keeps `draft: true` until a person checks it.
+3. Leave out papers of living people (validation refuses them) and images the owner has not cleared.
+4. Validate and look at it locally, then `npm run site -- images <env>` **before** `npm run site:upload -- <env>`, so no listed image is missing.
+5. Check in a private window that `/private/scans.json` asks for the sign-in.

@@ -26,9 +26,9 @@ export function readWranglerConfig(file = "wrangler.jsonc"): Record<string, any>
 export const fixtureVars = () => readWranglerConfig().vars as Record<string, string>;
 
 /** The environments that deploy a site: name → Worker name and KV namespace id. */
-export function siteEnvs(): Record<string, { worker: string; kv: string; preview: boolean }> {
+export function siteEnvs(): Record<string, { worker: string; kv: string; bucket?: string; preview: boolean }> {
   const env = readWranglerConfig().env as Record<string, any>;
   return Object.fromEntries(
-    Object.entries(env).map(([k, v]) => [k, { worker: v.name, kv: v.kv_namespaces[0].id, preview: k.endsWith("-preview") }]),
+    Object.entries(env).map(([k, v]) => [k, { worker: v.name, kv: v.kv_namespaces[0].id, bucket: v.r2_buckets?.[0]?.bucket_name, preview: k.endsWith("-preview") }]),
   );
 }
