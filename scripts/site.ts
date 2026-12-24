@@ -222,8 +222,10 @@ async function images(e: ReturnType<typeof envOf>, dir: string) {
   console.log(`  ${used.size} image(s) in use, ${put.length} to upload (${mb.toFixed(1)} MB), ${[...remote.keys()].filter((k) => !used.has(k)).length} in the bucket no longer used`);
   if (put.length === 0) return console.log("nothing to upload");
   if (!flags.has("--apply")) return console.log(`dry run: nothing written to ${e.bucket}. Add --apply to write.`);
-  for (const f of put)
+  const send = async (f: string) => {
     await cf(`${base}/${f}`, { method: "PUT", headers: { "content-type": MIME[f.slice(f.lastIndexOf(".") + 1)] }, body: new Uint8Array(readFileSync(join(folder, f))) });
+  };
+  for (let i = 0; i < put.length; i += 4) await Promise.all(put.slice(i, i + 4).map(send));
   console.log(`uploaded ${put.length} image(s) to ${e.bucket}`);
 }
 

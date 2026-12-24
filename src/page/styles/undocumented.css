@@ -1,0 +1,18 @@
+/* People without any document: see scripts/undocumented.js. */
+.xc-nodoc{pointer-events:none}
+.xc-nodoc circle,.nodoc-ic circle{fill:#fff;stroke:#A8480F;stroke-width:2.2}
+.xc-nodoc .pg,.nodoc-ic .pg{fill:none;stroke:#A8480F;stroke-width:2;stroke-linejoin:round}
+.xc-nodoc .no,.nodoc-ic .no{fill:none;stroke:#A8480F;stroke-width:2.6;stroke-linecap:round}
+.nodoc-ic{width:1.15rem;height:1.15rem;flex:none}
+#explorer.nodoc-on .xn:not(.nodoc){opacity:.16}
+#explorer.nodoc-on .xn.sel{opacity:1}
+#explorer.nodoc-on .xe{opacity:.35}
+.nodoc-btn{appearance:none;display:inline-flex;align-items:center;gap:.35rem;align-self:center;flex:none;width:max-content;border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:.15rem .6rem .15rem .25rem;font:500 .76rem/1.1 var(--sans);color:var(--ink);cursor:pointer;white-space:nowrap}
+.nodoc-btn b{font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.nodoc-btn:hover{border-color:var(--ink)}
+.nodoc-btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.nodoc-btn[aria-pressed=true] b{color:#C3CADA}
+.nodoc-btn:disabled{opacity:.4;cursor:default}
+.xp-nodoc{display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0 0;padding:.55rem .7rem;border-radius:8px;border-left:3px solid #A8480F;background:#FCF3EC;font-size:.88rem;line-height:1.35;color:#4B5670}
+.xp-nodoc b{color:#142038}
+.xq-nodoc{display:inline-flex;vertical-align:-.2em;margin-left:.35rem}
