@@ -78,6 +78,8 @@ Setting it up and adding scans: the `update-family-data` skill.
 
 - `keep_vars` must stay at the top level of wrangler.jsonc: the Vite build drops env-level keys, and without it a deploy deletes the site's vars. `deploy.ts` refuses such a build.
 - `undocumented.js` marks deceased people no row of `data.docs` names. The page cannot see `scans`, so a scanned document needs its `docs` row too, or its people are marked as having none.
+  A `docs` row may end with a 7th field `1`: a weak source (shared tree without evidence, or a study whose link is unproven; a documented study is not weak).
+  The page marks those rows, and the people who have nothing better.
 - `enslaved.js` re-marks the page every 1.5 s; tests wait `SCAN_MS` (1.7 s) after anything that re-renders.
 - `@cloudflare/vite-plugin` is pinned to 1.x (2.x needs a different config format).
 - Node runs the `.ts` scripts directly (type stripping): relative imports need the `.ts` extension.

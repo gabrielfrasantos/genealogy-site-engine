@@ -23,8 +23,8 @@ export type PersonRow = [
 ];
 /** [code, year, place, date, placeLabel, related] */
 export type EventRow = [code: string, year: number, place: number, date: string, placeLabel: string, related: number | string];
-/** [title, url, archive, collection, kind, people] */
-export type DocRow = [title: string, url: string, archive: number, collection: number, kind: string, people: number[]];
+/** [title, url, archive, collection, kind, people, weak]; weak is 1 for a shared tree without evidence or a study whose link is unproven */
+export type DocRow = [title: string, url: string, archive: number, collection: number, kind: string, people: number[], weak?: 1];
 /** [name, lat, lon, region, mapped] */
 export type PlaceRow = [name: string, lat: number, lon: number, region: number, mapped: number];
 /** [layer, place, year, person] */
@@ -99,6 +99,8 @@ export interface Doc {
   k: string;
   p: string[];
   c?: string;
+  /** A weak source: see DocRow. */
+  w?: true;
 }
 
 export interface Family {
@@ -141,9 +143,10 @@ export function decode(raw: RawData): Family {
     };
     if (spouse) people[id].spouseOf = ids[raw.root];
   }
-  const docs = raw.docs.map(([t, u, a, c, k, p], i) => {
+  const docs = raw.docs.map(([t, u, a, c, k, p, w], i) => {
     const doc: Doc = { t, u: docUrl(u), a: raw.arch[a], k: (DOC_KINDS as Record<string, string>)[k], p: p.map((x) => ids[x]) };
     if (c >= 0) doc.c = raw.coll[c];
+    if (w) doc.w = true;
     for (const x of p) people[ids[x]].dx.push(i);
     return doc;
   });

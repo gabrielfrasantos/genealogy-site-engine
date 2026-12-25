@@ -37,7 +37,8 @@ export const DataSchema = z.object({
   coll: z.array(z.string()),
   places: z.array(z.tuple([z.string().min(1), z.number().min(-90).max(90), z.number().min(-180).max(180), idx, z.number().int().min(0).max(1)])),
   people: z.array(PersonRow).min(1),
-  docs: z.array(z.tuple([z.string().min(1), z.string(), z.number().int().min(0), idx, z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"), z.array(z.number().int().min(0)).min(1, "document attached to nobody")])),
+  docs: z.array(z.tuple([z.string().min(1), z.string(), z.number().int().min(0), idx, z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"), z.array(z.number().int().min(0)).min(1, "document attached to nobody"),
+    /** 1: a weak source, that is a shared tree without evidence or a study whose link is unproven. */ z.literal(1).optional()])),
   pts: z.array(z.tuple([z.string(), z.number().int().min(0), year, z.number().int().min(0)])),
   cross: z.array(z.tuple([z.number().int().min(0), z.number().int().min(0), z.number().int().min(0), year, z.number().int().min(0).max(1)])),
   /** Optional portraits, keyed by person id: small inline images (data URLs), shown in the tree nodes and the profile panel. */

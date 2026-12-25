@@ -1,4 +1,4 @@
-/* People without any document: see scripts/undocumented.js. */
+/* People without any document, or with weak sources only: see scripts/undocumented.js. */
 .xc-nodoc{pointer-events:none}
 .xc-nodoc circle,.nodoc-ic circle{fill:#fff;stroke:#A8480F;stroke-width:2.2}
 .xc-nodoc .pg,.nodoc-ic .pg{fill:none;stroke:#A8480F;stroke-width:2;stroke-linejoin:round}
@@ -16,3 +16,16 @@
 .xp-nodoc{display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0 0;padding:.55rem .7rem;border-radius:8px;border-left:3px solid #A8480F;background:#FCF3EC;font-size:.88rem;line-height:1.35;color:#4B5670}
 .xp-nodoc b{color:#142038}
 .xq-nodoc{display:inline-flex;vertical-align:-.2em;margin-left:.35rem}
+.xc-weak{pointer-events:none}
+.xc-weak circle,.weak-ic circle{fill:#FFF1B8;stroke:#7A5C00;stroke-width:2.2}
+.xc-weak .q,.weak-ic .q{fill:none;stroke:#7A5C00;stroke-width:3;stroke-linecap:round}
+.xc-weak .dot,.weak-ic .dot{fill:#7A5C00;stroke:none}
+.weak-ic{width:1.15rem;height:1.15rem;flex:none}
+#explorer.weak-on .xn:not(.weak){opacity:.16}
+#explorer.weak-on .xn.sel{opacity:1}
+#explorer.weak-on .xe{opacity:.35}
+.xp-weak{display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0 0;padding:.55rem .7rem;border-radius:8px;border-left:3px solid #7A5C00;background:#FFF9E3;font-size:.88rem;line-height:1.35;color:#4B5670}
+.xp-weak b{color:#142038}
+.xq-weak{display:inline-flex;vertical-align:-.2em;margin-left:.35rem}
+.weak-src{display:inline-flex;align-items:center;gap:.25rem;margin-right:.45rem;font-weight:600;color:#7A5C00;white-space:nowrap}
+.weak-src .weak-ic{width:1em;height:1em}
