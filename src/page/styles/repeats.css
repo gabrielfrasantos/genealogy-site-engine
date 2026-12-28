@@ -1,8 +1,9 @@
 /* Ancestors reached by more than one line: see scripts/repeats.js. */
 .xc-rep{pointer-events:none}
-.xc-rep rect{fill:#fff;stroke:#5B3A8C;stroke-width:2.2}
-.xc-rep text{fill:#5B3A8C;font:650 15px var(--sans)}
-.rep-ic{font:650 .7rem/1 var(--sans);color:#5B3A8C;border:1.5px solid #5B3A8C;background:#fff;border-radius:999px;padding:.15rem .3rem}
+.xc-rep rect{fill:#5B3A8C;stroke:#fff;stroke-width:2.2}
+/* The tree hides the text of small cards; the number stays, or the badge would be an empty pill. */
+.xc-rep text{display:inline!important;fill:#fff;font:650 16px var(--sans)}
+.rep-ic{font:650 .7rem/1 var(--sans);color:#fff;background:#5B3A8C;border-radius:999px;padding:.15rem .3rem}
 #explorer.rep-on .xn:not(.rep){opacity:.16}
 #explorer.rep-on .xn.sel{opacity:1}
 #explorer.rep-on .xe{opacity:.35}

@@ -16,6 +16,8 @@ test("badge, legend and lines of repeated ancestors", async ({ page }) => {
   expect(repeated.length).toBeGreaterThan(0);
   for (const { i, lines } of repeated)
     for (const text of await page.locator(`#xpNodes .xn[data-i="${i}"] .xc-rep text`).allTextContents()) expect(text).toBe(`×${lines.length}`);
+  // Zoomed out, the tree hides the names of small cards but not the number in the badge.
+  await expect(page.locator("#xpNodes .xc-rep text").first()).toBeVisible();
   const btn = page.locator("#repBtn");
   await expect(btn).toContainText("Repetidos");
   await btn.click();
