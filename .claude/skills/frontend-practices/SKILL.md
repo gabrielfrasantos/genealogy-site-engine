@@ -24,7 +24,7 @@ description: Conventions and good practices for this engine's page code (src/pag
 - Check the 390 px mobile layout: no control covered by another (the old Frahia layout hid the EN button).
 
 **Performance.**
-- The page is ~200 KB of code plus the family data; keep new code small and avoid new libraries. Third-party code comes only from the pinned CDN URLs already in the template (Leaflet 1.9.4, leaflet.heat 0.2.0, topojson-client 3.1.0); a new one needs the owner's OK and an `integrity` hash (the existing ones predate this rule).
+- The page is ~200 KB of code plus the family data; keep new code small and avoid new libraries. Third-party code is Leaflet 1.9.4, from the pinned CDN URL in the template, and leaflet.heat 0.2.0 and topojson-client 3.1.0, copied unchanged from npm into `scripts/vendor/` and inlined (jsDelivr sometimes refused them, and `app.js` stops when one is missing). A new library needs the owner's OK; inline it if small, else pin it with an `integrity` hash.
 - Debounce input handlers (search uses 140 ms); avoid timers that re-render repeatedly (`enslaved.js` scans every 1.5 s and tests must wait for it).
 - Render long lists in pages (documents show 40 at a time).
 

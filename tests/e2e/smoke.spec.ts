@@ -18,6 +18,25 @@ test.describe("desktop", () => {
     await expectNoErrors(errors);
   });
 
+  // The heat layer used to come from jsDelivr: when that failed, app.js stopped and took the map,
+  // the document search and the profile drawer with it.
+  test("works when jsDelivr is unreachable", async ({ page }) => {
+    await page.route("https://cdn.jsdelivr.net/**", (r) => r.abort());
+    const errors = await open(page);
+    await expect(page.locator("#atlas .leaflet-heatmap-layer")).toHaveCount(1);
+    await page.locator("#q").fill("inventario");
+    await page.locator("#doclist .chip").first().click();
+    await expect(page.locator("#dBody")).toContainText("Inácio Arantes");
+    await expectNoErrors(errors);
+  });
+
+  test("asks again for the country outlines when the first try fails", async ({ page }) => {
+    let asked = 0;
+    await page.route("https://cdn.jsdelivr.net/npm/world-atlas@**", (r) => (asked++ ? r.continue() : r.abort()));
+    await open(page);
+    await expect.poll(() => asked).toBe(2);
+  });
+
   test("switches between Portuguese and English", async ({ page }) => {
     await open(page);
     await expect(page.locator("#docH")).toHaveText("Documentos");
