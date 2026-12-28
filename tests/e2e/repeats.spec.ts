@@ -51,3 +51,29 @@ test("someone with a single line has no list", async ({ page }) => {
   await expect(page.locator("#xpPanel .xp-id")).toBeVisible();
   await expect(page.locator("#xpPanel .xp-rep")).toHaveCount(0);
 });
+
+test("a site without repeated ancestors shows none of it", async ({ page }) => {
+  // Cut every line but the first to each repeated ancestor, by removing the later child's link to them.
+  await page.route("/", async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text()).replace(/(<script[^>]*id="data"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
+      const data = JSON.parse(json) as RawData;
+      const seen = new Set<number>();
+      for (const p of data.people)
+        for (const k of [5, 6] as const) {
+          const parent = p[k];
+          if (parent == null || parent < 0) continue;
+          if (seen.has(parent)) p[k] = -1;
+          else seen.add(parent);
+        }
+      const cut = decode(data);
+      expect(data.people.every((p) => linesTo(cut, p[0]).length <= 1)).toBe(true);
+      return open + JSON.stringify(data).replace(/</g, "\\u003c") + close;
+    });
+    await route.fulfill({ response: res, body: html });
+  });
+  const errors = await open(page);
+  await expect(page.locator("#xpNodes .xn").first()).toBeVisible();
+  await expect(page.locator("#repBtn, .xc-rep, .xp-rep")).toHaveCount(0);
+  await expectNoErrors(errors);
+});
