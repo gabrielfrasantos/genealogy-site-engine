@@ -47,7 +47,7 @@ function pscore(q){if(q.L)return null;
   return Math.min(1,s)}
 var INFO={};
 P.forEach(function(q){var sl=SL[q.i];if(!sl)return;var b=sl[0];sl.forEach(function(x){if(x.c>b.c)b=x});
-  INFO[q.id]={c:b.c,w:b.w,ps:pscore(q),au:AP[q.id]||null,nums:sl.map(function(x){return x.a}).sort(function(a,b){return a-b}),n:sl.length}});
+  INFO[q.id]={c:b.c,w:b.w,ps:pscore(q),au:AP[q.id]||null,nums:sl.map(function(x){return x.a}).sort(function(a,b){return a-b}),n:sl.length,slots:sl}});
 window.__gx={INFO:INFO,P:P,G:G};
 
 /* ---- text ---- */

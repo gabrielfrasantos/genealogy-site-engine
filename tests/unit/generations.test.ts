@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generationCounts, generationOf, relationLabel, slotCounts } from "../../src/lib/generations.ts";
+import { generationCounts, generationOf, relationLabel, slotCounts, linesTo } from "../../src/lib/generations.ts";
 import { family, site } from "./fixture.ts";
 import type { Family } from "../../src/lib/data.ts";
 
@@ -85,5 +85,20 @@ describe("slotCounts", () => {
     const slots = slotCounts(fam).reduce((s, x) => s + x.found, 0);
     const distinct = generationCounts(Object.values(fam.people)).reduce((s, x) => s + x.found, 0);
     expect(slots).toBeGreaterThan(distinct);
+  });
+});
+
+describe("linesTo", () => {
+  it("finds every line to a repeated ancestor, and one line to the others", () => {
+    const fam = family();
+    const find = (name: string) => Object.values(fam.people).find((p) => p.n === name)!.id;
+    const lines = linesTo(fam, find("Inácio Arantes"));
+    expect(lines).toHaveLength(2);
+    expect(new Set(lines.map((l) => l.join())).size).toBe(2);
+    for (const l of lines) {
+      expect(l[0]).toBe(fam.root);
+      l.slice(1).forEach((id, i) => expect([fam.people[l[i]].f, fam.people[l[i]].m]).toContain(id));
+    }
+    expect(linesTo(fam, find("Benedita Lourenço"))).toHaveLength(1);
   });
 });

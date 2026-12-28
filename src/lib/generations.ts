@@ -63,3 +63,18 @@ export function slotCounts(f: Pick<Family, "root" | "people">): { gen: number; f
   walk(f.root, 1, new Set());
   return found.flatMap((n, gen) => (n ? [{ gen, found: n, slots: 2 ** (gen - 1) }] : []));
 }
+
+/** Every line from the root down to an ancestor, as ids (both ends included). More than one means pedigree collapse. */
+export function linesTo(f: Pick<Family, "root" | "people">, target: string): string[][] {
+  const lines: string[][] = [];
+  const walk = (id: string | null, line: string[]) => {
+    const p = id ? f.people[id] : undefined;
+    if (!p || line.includes(p.id)) return;
+    const next = [...line, p.id];
+    if (p.id === target) lines.push(next);
+    walk(p.f, next);
+    walk(p.m, next);
+  };
+  walk(f.root, []);
+  return lines;
+}
