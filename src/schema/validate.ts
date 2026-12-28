@@ -147,6 +147,11 @@ function checkData(d: DataJson, issues: Issue[], thisYear: number, palette?: str
     }
     return at;
   };
+  /** Paths each parent may have: one of their children's, plus one step. */
+  const childPaths = new Map<number, Set<string>>();
+  for (const p of P)
+    for (const [parent, step] of [[p[5], "F"], [p[6], "M"]] as const)
+      childPaths.set(parent, (childPaths.get(parent) ?? new Set()).add(p[10] + step));
   const died = (i: number) => yearOf(P[i], ["D", "U"]);
 
   P.forEach((p, i) => {
@@ -182,8 +187,12 @@ function checkData(d: DataJson, issues: Issue[], thisYear: number, palette?: str
       }
     }
     // Pedigree collapse: an ancestor reached along several lines keeps one path; it must still lead to them.
-    // A stale path (usually a parent link removed later) only affects relation labels: warn.
-    if (!spouse && i !== d.root && d.root < n && follow(path) !== i) warn(who(i), `path "${path}" from the root no longer leads here (a parent link removed?)`);
+    // The tree needs every path to extend a child's path. The Worker corrects the ones that do not (src/lib/paths.ts),
+    // but it has to choose the line, and with it the relation label: warn.
+    if (!spouse && i !== d.root && d.root < n) {
+      if (follow(path) !== i) warn(who(i), `path "${path}" from the root no longer leads here (a parent link removed?)`);
+      else if (!childPaths.get(i)?.has(path)) warn(who(i), `path "${path}" does not extend the path of any of their children`);
+    }
     if (!spouse && gen !== path.length + 1) warn(who(i), `generation ${gen}, but the path says ${path.length + 1}`);
     if (!inRange(region, palette?.length ?? Infinity)) err(who(i), `region ${region} has no colour in PALETTE`);
     // Dates.
