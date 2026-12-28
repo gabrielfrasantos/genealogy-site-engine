@@ -1,3 +1,5 @@
+import type { RawData } from "../lib/data.ts";
+import { repairPaths } from "../lib/paths.ts";
 import { buildSite, parsePalette, type SiteVars } from "./site.ts";
 
 const SLOT = /\{\{slot:(\w+)\}\}/g;
@@ -33,6 +35,13 @@ export function jsonBlock(text: string): string {
   return text.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 }
 
+/** The family data, with the stored paths corrected when the tree could not draw somebody (see src/lib/paths.ts). */
+export function dataBlock(text: string): string {
+  const data = JSON.parse(text) as Partial<RawData> | null;
+  if (!Array.isArray(data?.people)) return jsonBlock(text);
+  return jsonBlock(repairPaths({ people: data.people, root: data.root ?? 0 }) ? JSON.stringify(data) : text);
+}
+
 export function siteCss(palette: string[]): string {
   return ":root{" + palette.map((c, i) => `--r${i}:${c}`).join(";") + "}";
 }
@@ -48,7 +57,7 @@ export function render(compiled: Compiled, content: SiteContent, vars: SiteVars,
     rootName: () => escapeText(vars.ROOT_NAME),
     rootFullName: () => escapeText(vars.ROOT_FULL_NAME),
     siteCss: () => siteCss(parsePalette(vars.PALETTE)),
-    data: () => jsonBlock(content.data),
+    data: () => dataBlock(content.data),
     geo: () => jsonBlock(content.geo),
     bounds: () => jsonBlock(content.bounds),
     audit: () => jsonBlock(content.audit ?? "null"),

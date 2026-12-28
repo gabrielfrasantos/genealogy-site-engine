@@ -38,6 +38,13 @@ describe("missing parents", () => {
   it("own parent", () => expect(errors(run((d) => (d.people[2][6] = 2)))).toContain("is their own parent"));
   it("stale path after a parent link is removed", () =>
     expect(warnings(run((d) => (d.people[idx(d, "Otávio Ventura")][5] = -1)))).toContainEqual(expect.stringContaining("no longer leads here")));
+  it("a path that leads to the person, but by another line than their children's paths", () =>
+    expect(warnings(run((d) => {
+      const i = idx(d, "Inácio Arantes");
+      const other = d.people.find((p: any) => p[5] === i && p[10] + "F" !== d.people[i][10]);
+      d.people[i][10] = other[10] + "F";
+      d.people[i][4] = d.people[i][10].length + 1;
+    }))).toContainEqual(expect.stringContaining("does not extend the path")));
   it("a father recorded as a woman is a warning", () =>
     expect(warnings(run((d) => (d.people[idx(d, "Otávio Ventura")][2] = "F")))).toContainEqual(expect.stringContaining("is recorded as F")));
 });
