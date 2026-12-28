@@ -111,6 +111,7 @@
           var href = links[j].getAttribute("href") || "", at = href.indexOf("/tree/person/details/");
           if (at >= 0) { pid = href.slice(at + 21); break; }
         }
+        if (!pid) pid = body.getAttribute("data-pid"); // no FamilySearch page: living, or a LOCAL- id
         if (pid && SLV[pid]) body.insertBefore(note("slvbar", SLV[pid]), body.firstChild);
       }
     }

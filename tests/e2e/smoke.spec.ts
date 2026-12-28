@@ -18,6 +18,45 @@ test.describe("desktop", () => {
     await expectNoErrors(errors);
   });
 
+  // The heat layer used to come from jsDelivr: when that failed, app.js stopped and took the map,
+  // the document search and the profile drawer with it.
+  test("works when jsDelivr is unreachable", async ({ page }) => {
+    await page.route("https://cdn.jsdelivr.net/**", (r) => r.abort());
+    const errors = await open(page);
+    await expect(page.locator("#atlas .leaflet-heatmap-layer")).toHaveCount(1);
+    await page.locator("#q").fill("inventario");
+    await page.locator("#doclist .chip").first().click();
+    await expect(page.locator("#dBody")).toContainText("Inácio Arantes");
+    await expectNoErrors(errors);
+  });
+
+  test("asks again for the country outlines when the first try fails", async ({ page }) => {
+    let asked = 0;
+    await page.route("https://cdn.jsdelivr.net/npm/world-atlas@**", (r) => (asked++ ? r.continue() : r.abort()));
+    await open(page);
+    await expect.poll(() => asked).toBe(2);
+  });
+
+  test("the side panel shows parents and children, and goes to them", async ({ page }) => {
+    const errors = await open(page);
+    const of = (name: string) => fixtureData.people.findIndex((p: unknown[]) => p[1] === name);
+    await page.locator(`#explorer .xn[data-i="${of("Rafael Ventura")}"]`).click();
+    const family = page.locator("#xpPanel .xp-fam");
+    await expect(family).toContainText("Pais");
+    await expect(family.locator(".xp-kin")).toHaveText(["Otávio Ventura", "Benedita Lourenço", "Clara Ventura"]);
+    await family.locator(".xp-kin", { hasText: "Benedita" }).click();
+    await expect(page.locator("#xpPName")).toHaveText("Benedita Lourenço");
+    await expect(page.locator("#xpPName")).toBeFocused();
+    await expect(family).toContainText("Filho");
+    await expect(family.locator(".xp-kin", { hasText: "Rafael" })).toHaveCount(1);
+    // Someone whose parents are not known has only a child.
+    await page.locator(`#explorer .xn[data-i="${of("Augusta Pires")}"]`).click();
+    await expect(family).not.toContainText("Pais");
+    await page.locator('.lang button[data-lang="en"]').click();
+    await expect(family).toContainText(/Son|Daughter/);
+    await expectNoErrors(errors);
+  });
+
   test("switches between Portuguese and English", async ({ page }) => {
     await open(page);
     await expect(page.locator("#docH")).toHaveText("Documentos");
@@ -83,6 +122,33 @@ test.describe("desktop", () => {
     await page.locator('#eraStrip [data-era="minas"]').click();
     await page.waitForTimeout(1_700);
     await expect(page.locator("text=⛓").first()).toBeVisible();
+  });
+
+  test("a person without a FamilySearch page (LOCAL- id) has no link to it, but keeps the rest", async ({ page }) => {
+    await page.route("**/", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: (await res.text()).replaceAll("DEMO-A30", "LOCAL-A30") });
+    });
+    const errors = await open(page);
+    const link = 'a[href*="/tree/person/details/"]';
+    await page.evaluate(() => (location.hash = "#p/DEMO-A29"));
+    await expect(page.locator(`#xpPanel ${link}`)).toHaveCount(1);
+    await page.evaluate(() => (location.hash = "#p/LOCAL-A30"));
+    await expect(page.locator("#xpPanel")).toContainText("Joaquim Arantes");
+    await expect(page.locator(`#xpPanel ${link}`)).toHaveCount(0);
+
+    await page.evaluate(() => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.dataset.id = "LOCAL-A30";
+      document.querySelector("#doclist")!.append(b);
+      b.click();
+    });
+    await expect(page.locator("#dBody")).toContainText("Joaquim Arantes");
+    await expect(page.locator(`#dBody ${link}`)).toHaveCount(0);
+    await expect(page.locator('#dBody [data-gx-tree="LOCAL-A30"]')).toHaveCount(1);
+    await expect(page.locator("#dBody .slvbar")).toHaveCount(1);
+    await expectNoErrors(errors);
   });
 
   test("lists municipal boundaries in the map legend only when the site has them", async ({ page }) => {

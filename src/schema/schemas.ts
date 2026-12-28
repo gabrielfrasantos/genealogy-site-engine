@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SCAN_FILE } from "../lib/scans.ts";
 
 const idx = z.number().int().min(-1);
 const year = z.number().int().min(0);
@@ -36,7 +37,8 @@ export const DataSchema = z.object({
   coll: z.array(z.string()),
   places: z.array(z.tuple([z.string().min(1), z.number().min(-90).max(90), z.number().min(-180).max(180), idx, z.number().int().min(0).max(1)])),
   people: z.array(PersonRow).min(1),
-  docs: z.array(z.tuple([z.string().min(1), z.string(), z.number().int().min(0), idx, z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"), z.array(z.number().int().min(0)).min(1, "document attached to nobody")])),
+  docs: z.array(z.tuple([z.string().min(1), z.string(), z.number().int().min(0), idx, z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"), z.array(z.number().int().min(0)).min(1, "document attached to nobody"),
+    /** 1: a weak source, that is a shared tree without evidence or a study whose link is unproven. */ z.literal(1).optional()])),
   pts: z.array(z.tuple([z.string(), z.number().int().min(0), year, z.number().int().min(0)])),
   cross: z.array(z.tuple([z.number().int().min(0), z.number().int().min(0), z.number().int().min(0), year, z.number().int().min(0).max(1)])),
   /** Optional portraits, keyed by person id: small inline images (data URLs), shown in the tree nodes and the profile panel. */
@@ -123,7 +125,45 @@ export const VarsSchema = z.object({
   ROOT_NAME: z.string().min(1),
   ROOT_FULL_NAME: z.string().min(1),
   PALETTE: z.string(),
+  SCANS_ACCESS_TEAM: z.string().regex(/^[a-z0-9-]+$/, "the team name only, without .cloudflareaccess.com").optional(),
+  SCANS_ACCESS_AUD: z.string().regex(/^[0-9a-f]{64}$/, "the application audience (AUD) tag: 64 hex characters").optional(),
 });
+
+/**
+ * Optional KV key `scans`: document images, shown to signed-in family only (never inlined in the page).
+ * The files themselves are in the site's R2 bucket (binding SCANS).
+ */
+const fraction = z.number().min(0).max(1);
+export const ScanSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  t: z.string().min(1),
+  d: z.string().optional(),
+  k: z.string().regex(/^[bmdnvcpgsro]$/, "unknown document kind"),
+  /** Where to find it: archive or owner, collection, place inside it (book, folio, image), and the link in the short form of data.docs. */
+  src: z.string().min(1).optional(),
+  coll: z.string().min(1).optional(),
+  at: z.string().min(1).optional(),
+  u: z.string().min(1).optional(),
+  /** What is still unknown or missing about the source, in words. */
+  todo: z.string().min(1).optional(),
+  pages: z.array(z.object({
+    f: z.string().regex(SCAN_FILE, "image name: lower-case letters, digits, - and _, then .webp, .jpg, .png or .svg"),
+    w: z.number().int().positive(),
+    h: z.number().int().positive(),
+    /** Smaller copy for the list. */
+    th: z.string().regex(SCAN_FILE).optional(),
+    /** Link to the original file (the owner's Drive, for example). */
+    o: z.string().url().startsWith("https://").optional(),
+  })).min(1),
+  /** Person id → where they are; an empty list means somewhere in the document, not marked yet. */
+  people: z.record(z.string(), z.array(z.object({
+    p: z.number().int().min(0),
+    b: z.tuple([fraction, fraction, z.number().positive().max(1), z.number().positive().max(1)]),
+    draft: z.boolean().optional(),
+  }))),
+});
+export const ScansSchema = z.object({ version: z.literal(1), scans: z.array(ScanSchema) });
+export type ScansJson = z.infer<typeof ScansSchema>;
 
 /**
  * Optional KV key `audit`: the per-person audit written by family-search-audit (`--export-site`,

@@ -38,8 +38,10 @@ export function siteCss(palette: string[]): string {
 }
 
 /** Fill every slot. Unknown slots are an error, so a template typo cannot ship silently. */
-export function render(compiled: Compiled, content: SiteContent, vars: SiteVars): string {
+export function render(compiled: Compiled, content: SiteContent, vars: SiteVars, features: { scans?: boolean } = {}): string {
   const site = buildSite(JSON.parse(content.site), vars);
+  // Only says that signed-in family can see scans; the scans themselves never reach this page.
+  if (features.scans) site.scans = true;
   const values: Record<string, () => string> = {
     title: () => escapeText(vars.SITE_TITLE),
     description: () => escapeAttr(vars.SITE_DESCRIPTION),

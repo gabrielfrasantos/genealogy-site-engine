@@ -20,7 +20,7 @@ describe("page template", () => {
   });
   it("includes every file of src/page", () => {
     const tpl = readFileSync("src/page/template.html", "utf8");
-    for (const dir of ["scripts", "styles"])
-      for (const f of readdirSync(`src/page/${dir}`)) expect(tpl).toContain(`{{include:${dir}/${f}}}`);
+    for (const f of readdirSync("src/page", { recursive: true, encoding: "utf8" }).filter((f) => /\.(js|css)$/.test(f)))
+      expect(tpl).toContain(`{{include:${f}}}`);
   });
 });
