@@ -37,6 +37,26 @@ test.describe("desktop", () => {
     await expect.poll(() => asked).toBe(2);
   });
 
+  test("the side panel shows parents and children, and goes to them", async ({ page }) => {
+    const errors = await open(page);
+    const of = (name: string) => fixtureData.people.findIndex((p: unknown[]) => p[1] === name);
+    await page.locator(`#explorer .xn[data-i="${of("Rafael Ventura")}"]`).click();
+    const family = page.locator("#xpPanel .xp-fam");
+    await expect(family).toContainText("Pais");
+    await expect(family.locator(".xp-kin")).toHaveText(["Otávio Ventura", "Benedita Lourenço", "Clara Ventura"]);
+    await family.locator(".xp-kin", { hasText: "Benedita" }).click();
+    await expect(page.locator("#xpPName")).toHaveText("Benedita Lourenço");
+    await expect(page.locator("#xpPName")).toBeFocused();
+    await expect(family).toContainText("Filho");
+    await expect(family.locator(".xp-kin", { hasText: "Rafael" })).toHaveCount(1);
+    // Someone whose parents are not known has only a child.
+    await page.locator(`#explorer .xn[data-i="${of("Augusta Pires")}"]`).click();
+    await expect(family).not.toContainText("Pais");
+    await page.locator('.lang button[data-lang="en"]').click();
+    await expect(family).toContainText(/Son|Daughter/);
+    await expectNoErrors(errors);
+  });
+
   test("switches between Portuguese and English", async ({ page }) => {
     await open(page);
     await expect(page.locator("#docH")).toHaveText("Documentos");

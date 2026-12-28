@@ -39,9 +39,9 @@ test.describe("desktop", () => {
     const errors = await open(page);
     await expect(page.locator(".scn-tabs")).toHaveCount(0); // the root is living
     await select(page, FATHER);
-    await expect(page.locator("#xpPanel .xp-facts")).toBeVisible();
+    await expect(page.locator("#xpPanel .xp-facts").first()).toBeVisible();
     await docs(page).click();
-    await expect(page.locator("#xpPanel .xp-facts")).toBeHidden();
+    for (const part of await page.locator("#xpPanel .xp-facts").all()) await expect(part).toBeHidden();
     await expect(page.locator(".scn-list li")).toHaveCount(2);
     await page.locator(".scn-list button").first().click();
 

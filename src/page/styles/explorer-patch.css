@@ -5,3 +5,7 @@
 .xp-star{display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0 0;padding:.55rem .7rem;border-radius:8px;background:rgba(224,165,38,.14);font-size:.88rem;line-height:1.35}
 .xp-star b{color:#B07F12;font-size:1.05rem;line-height:1.2}
 .xq-star{color:#E0A526;margin-left:.3rem}
+.xp-fam dd{display:flex;flex-wrap:wrap;gap:.35rem}
+.xp-kin{appearance:none;border:1px solid var(--rule);border-left:4px solid var(--rc,var(--unk));background:var(--paper);border-radius:2px;padding:.25rem .55rem;font:400 .92rem/1.3 var(--serif);text-align:left;cursor:pointer;color:var(--ink)}
+.xp-kin:hover{border-color:var(--ink);border-left-color:var(--rc,var(--unk))}
+#xpPName:focus{outline:none}
